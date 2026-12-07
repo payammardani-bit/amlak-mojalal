@@ -1,0 +1,2431 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>آژانس املاک مجلل | سامانه تخصصی فایل و معرفی ملک</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Vazirmatn', sans-serif; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { background-color: #f8fafc; color: #0f172a; margin: 0; padding-bottom: 84px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+
+<div id="app" class="max-w-lg mx-auto min-h-screen bg-slate-50 relative shadow-sm">
+  <!-- TOP HEADER & QUICK FILTERS -->
+  <header id="mainHeader" class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3 py-2.5">
+    <div class="flex items-center justify-between gap-2 mb-2.5">
+      <div class="flex items-center gap-2">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">م</div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm font-extrabold text-slate-900 leading-tight">آژانس املاک مجلل</h1>
+            <span id="syncStatusDot" title="وضعیت همگام‌سازی ابری" class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+          </div>
+          <p class="text-[11px] text-slate-500">میدان مرکزی خیابان صفا • فایلینگ اختصاصی</p>
+        </div>
+      </div>
+      <div class="relative flex-1 max-w-[175px]">
+        <input id="searchInput" type="text" placeholder="جستجو در عنوان یا متراژ..." oninput="renderListings()"
+          class="w-full bg-slate-100 text-xs rounded-xl py-2 pr-8 pl-2.5 border border-transparent focus:border-amber-500 focus:bg-white outline-none transition" />
+        <svg class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- TOP FILTER STRIP: All Filters, Sale, Rent, Sort -->
+    <div id="topFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+      <button onclick="openFilterModal()" id="btnAllFilters"
+        class="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:border-amber-600 transition">
+        <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+        </svg>
+        <span>فیلترها</span>
+        <span id="activeFilterBadge" class="hidden bg-amber-600 text-white text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+      </button>
+
+      <button onclick="toggleQuickCategory('sale')" id="quickSaleBtn"
+        class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-slate-100 text-slate-700 transition">
+        فروش آپارتمان
+      </button>
+
+      <button onclick="toggleQuickCategory('rent')" id="quickRentBtn"
+        class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-slate-100 text-slate-700 transition">
+        اجاره آپارتمان
+      </button>
+
+      <select id="sortSelect" onchange="renderListings()"
+        class="shrink-0 mr-auto bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium rounded-full px-2.5 py-1.5 outline-none focus:border-amber-500">
+        <option value="newest">مرتب‌سازی: جدیدترین</option>
+        <option value="price_asc">ارزان‌ترین</option>
+        <option value="price_desc">گران‌ترین</option>
+        <option value="area_desc">بزرگ‌ترین متراژ</option>
+        <option value="area_asc">کوچک‌ترین متراژ</option>
+      </select>
+    </div>
+  </header>
+
+  <!-- MAIN VIEWS -->
+  <main id="mainContent" class="p-3">
+    <!-- TAB 1: LISTINGS -->
+    <section id="view-listings" class="space-y-3 fade-in">
+      <div class="flex items-center justify-between text-xs text-slate-500 px-1">
+        <span id="listingsCountText">در حال بارگذاری...</span>
+        <button id="clearQuickFiltersBtn" onclick="resetAllFilters()" class="hidden text-rose-600 font-semibold">حذف فیلترها ×</button>
+      </div>
+      <div id="listingsContainer" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 2: FAVORITES -->
+    <section id="view-favorites" class="hidden space-y-3 fade-in">
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800">فایل‌های نشان‌شده (علاقه‌مندی‌ها)</h2>
+          <p class="text-[11px] text-slate-500 mt-0.5">لیست آپارتمان‌هایی که با قلب نشان‌گذاری کرده‌اید</p>
+        </div>
+        <span id="favCountBadge" class="bg-rose-50 text-rose-600 text-xs font-bold px-2.5 py-1 rounded-xl">۰ مورد</span>
+      </div>
+      <div id="favoritesContainer" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 3: REGISTER LISTING -->
+    <section id="view-register" class="hidden fade-in">
+      <div id="registerGateBox" class="bg-white rounded-2xl p-4 border border-slate-200 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">ثبت فایل جدید آپارتمان</h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">پس از ثبت، فایل برای تایید نهایی به پنل مدیر سایت ارسال می‌شود</p>
+          </div>
+          <span id="registerRolePill" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">مشاور</span>
+        </div>
+
+        <form id="listingForm" onsubmit="submitListing(event)" class="space-y-3.5">
+          <!-- Category -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">نوع معامله *</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="regCategory" value="sale" checked onchange="toggleRegisterPriceFields()" class="peer hidden" />
+                <div class="text-center py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:border-amber-600 peer-checked:bg-amber-50 peer-checked:text-amber-800 transition">
+                  فروش آپارتمان مسکونی
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="regCategory" value="rent" onchange="toggleRegisterPriceFields()" class="peer hidden" />
+                <div class="text-center py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:border-amber-600 peer-checked:bg-amber-50 peer-checked:text-amber-800 transition">
+                  اجاره آپارتمان مسکونی
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Photos (Up to 10) -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-bold text-slate-700">تصاویر ملک (حداکثر ۱۰ عکس)</label>
+              <span id="photoCounterText" class="text-[11px] text-slate-500">۰ از ۱۰ عکس</span>
+            </div>
+            <div id="photoPreviewGrid" class="grid grid-cols-5 gap-2 mb-2"></div>
+            <label class="flex items-center justify-center gap-2 w-full py-2.5 border-2 border-dashed border-slate-300 rounded-xl text-xs font-semibold text-slate-600 hover:border-amber-500 hover:text-amber-700 cursor-pointer bg-slate-50 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+              </svg>
+              <span>افزودن عکس از گالری (تا ۱۰ تصویر)</span>
+              <input id="photoInput" type="file" accept="image/*" multiple onchange="handlePhotoUpload(event)" class="hidden" />
+            </label>
+          </div>
+
+          <!-- Title -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">عنوان آگهی *</label>
+            <input id="regTitle" type="text" required placeholder="مثلاً: ۱۲۵ متری لوکس سه‌خوابه تک‌واحدی"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-amber-600" />
+          </div>
+
+          <!-- Area & Rooms -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">متراژ (متر مربع) *</label>
+              <input id="regArea" type="number" required min="20" max="2000" placeholder="مثلاً: ۱۲۵"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-amber-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">تعداد اتاق خواب *</label>
+              <select id="regRooms" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-amber-600 bg-white">
+                <option value="0">بدون اتاق</option>
+                <option value="1">۱ خواب</option>
+                <option value="2" selected>۲ خواب</option>
+                <option value="3">۳ خواب</option>
+                <option value="4">۴ خواب</option>
+                <option value="5">۵ خواب و بالاتر</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Year & Floor -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">سال ساخت *</label>
+              <input id="regYear" type="number" required min="1350" max="1406" placeholder="مثلاً: ۱۴۰۲"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-amber-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">طبقه *</label>
+              <input id="regFloor" type="text" required placeholder="مثلاً: ۳ از ۵"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-amber-600" />
+            </div>
+          </div>
+
+          <!-- Sale Price Fields -->
+          <div id="regSalePriceBox" class="space-y-1.5">
+            <label class="block text-xs font-bold text-slate-700">قیمت کل ملک (تومان) *</label>
+            <input id="regSalePrice" type="number" min="0" placeholder="مثلاً: 8500000000" oninput="updateLivePriceHint('regSalePrice','regSaleHint')"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-amber-600" />
+            <p id="regSaleHint" class="text-[11px] font-semibold text-amber-700"></p>
+          </div>
+
+          <!-- Rent Price Fields -->
+          <div id="regRentPriceBox" class="hidden space-y-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">مبلغ ودیعه / رهن (تومان) *</label>
+              <input id="regDeposit" type="number" min="0" placeholder="مثلاً: 500000000" oninput="updateLivePriceHint('regDeposit','regDepositHint')"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs outline-none focus:border-amber-600" />
+              <p id="regDepositHint" class="text-[11px] font-semibold text-amber-700 mt-0.5"></p>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">اجاره ماهانه (تومان — برای رهن کامل ۰ وارد کنید) *</label>
+              <input id="regRent" type="number" min="0" placeholder="مثلاً: 15000000" oninput="updateLivePriceHint('regRent','regRentHint')"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs outline-none focus:border-amber-600" />
+              <p id="regRentHint" class="text-[11px] font-semibold text-amber-700 mt-0.5"></p>
+            </div>
+            <label class="flex items-center gap-2 pt-1 cursor-pointer select-none">
+              <input id="regConvertible" type="checkbox" class="w-4 h-4 accent-amber-600 rounded" />
+              <span class="text-xs font-bold text-slate-700">قابلیت تبدیل رهن و اجاره</span>
+            </label>
+          </div>
+
+          <!-- Key Features -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">امکانات کلیدی آپارتمان</label>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-2 cursor-pointer">
+                <input type="checkbox" id="featParking" class="accent-amber-600" /> <span>پارکینگ</span>
+              </label>
+              <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-2 cursor-pointer">
+                <input type="checkbox" id="featElevator" class="accent-amber-600" /> <span>آسانسور</span>
+              </label>
+              <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-2 cursor-pointer">
+                <input type="checkbox" id="featStorage" class="accent-amber-600" /> <span>انباری</span>
+              </label>
+              <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-2 cursor-pointer">
+                <input type="checkbox" id="featBalcony" class="accent-amber-600" /> <span>بالکن</span>
+              </label>
+              <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-2 cursor-pointer col-span-2">
+                <input type="checkbox" id="featRenovated" class="accent-amber-600" /> <span>بازسازی شده</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">توضیحات کامل ملک *</label>
+            <textarea id="regDesc" rows="9" required placeholder="مشخصات نورگیری، نوع کابینت، کف‌پوش، مشاعات، سند و شرایط بازدید را بنویسید..."
+              class="w-full rounded-xl border border-slate-300 p-3 text-xs leading-6 outline-none focus:border-amber-600"></textarea>
+          </div>
+
+          <button type="submit"
+            class="w-full py-3 rounded-xl bg-gradient-to-l from-amber-600 to-amber-700 text-white text-xs font-extrabold shadow-md hover:opacity-95 transition">
+            ثبت فایل و ارسال جهت تایید مدیر سایت
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 4: MANAGEMENT (ROLE-SPECIFIC PANELS) -->
+    <section id="view-management" class="hidden space-y-3 fade-in">
+      <!-- Role Switcher Banner -->
+      <div class="bg-slate-900 text-white rounded-2xl p-3 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] text-amber-400 font-bold">تغییر نقش کاربری:</span>
+          <div class="flex items-center gap-2">
+            <button onclick="refreshFromCloud(true)" class="text-[10px] bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">↻ بروزرسانی ابری</button>
+            <span id="currentRoleBadge" class="text-[10px] bg-white/10 px-2 py-0.5 rounded-full">کاربر عادی</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 text-[11px]">
+          <button onclick="switchRole('user')" id="roleBtn-user" class="py-1.5 rounded-lg font-bold bg-amber-600 text-white">کاربر عادی</button>
+          <button onclick="switchRole('consultant')" id="roleBtn-consultant" class="py-1.5 rounded-lg font-bold bg-white/10 text-slate-200">مشاور</button>
+          <button onclick="switchRole('agency')" id="roleBtn-agency" class="py-1.5 rounded-lg font-bold bg-white/10 text-slate-200">مدیر آژانس</button>
+          <button onclick="openSuperAdminAuth()" id="roleBtn-superadmin" class="py-1.5 rounded-lg font-bold bg-white/10 text-amber-300 border border-amber-500/40">مدیر سایت 🔒</button>
+        </div>
+      </div>
+
+      <!-- Dynamic Role Panel Container -->
+      <div id="roleManagementContent" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <!-- BOTTOM 4-TAB NAVIGATION -->
+  <nav id="bottomNav" class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 max-w-lg mx-auto">
+    <div class="grid grid-cols-4 h-16">
+      <button onclick="switchTab('listings')" id="nav-listings" class="flex flex-col items-center justify-center gap-1 text-amber-600 font-bold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+        </svg>
+        <span class="text-[11px]">فایل‌ها</span>
+      </button>
+
+      <button onclick="switchTab('favorites')" id="nav-favorites" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+        </svg>
+        <span class="text-[11px]">علاقه‌مندی</span>
+      </button>
+
+      <button onclick="switchTab('register')" id="nav-register" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <span class="text-[11px]">ثبت آگهی</span>
+      </button>
+
+      <button onclick="switchTab('management')" id="nav-management" class="flex flex-col items-center justify-center gap-1 text-slate-500 font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+        </svg>
+        <span class="text-[11px]">مدیریت</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- FULL FILTER MODAL -->
+  <div id="filterModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3.5 border-b border-slate-200">
+        <button onclick="closeFilterModal()" class="text-slate-500 text-xs font-bold">بستن ×</button>
+        <h3 class="text-sm font-extrabold text-slate-900">فیلترهای تخصصی آپارتمان</h3>
+        <button onclick="resetAllFilters()" class="text-rose-600 text-xs font-bold">حذف همه</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 text-xs">
+        <div>
+          <label class="block font-bold text-slate-800 mb-2">دسته‌بندی ملک</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="setModalCategory('all')" id="fCat-all" class="py-2 rounded-xl border font-bold border-amber-600 bg-amber-50 text-amber-800">همه</button>
+            <button type="button" onclick="setModalCategory('sale')" id="fCat-sale" class="py-2 rounded-xl border font-bold border-slate-200 text-slate-600">فروش آپارتمان</button>
+            <button type="button" onclick="setModalCategory('rent')" id="fCat-rent" class="py-2 rounded-xl border font-bold border-slate-200 text-slate-600">اجاره آپارتمان</button>
+          </div>
+        </div>
+
+        <div id="filterSalePriceSection">
+          <label class="block font-bold text-slate-800 mb-1.5">محدوده قیمت فروش (تومان)</label>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="fMinPrice" type="number" placeholder="حداقل قیمت" class="rounded-xl border border-slate-300 px-3 py-2 outline-none focus:border-amber-600" />
+            <input id="fMaxPrice" type="number" placeholder="حداکثر قیمت" class="rounded-xl border border-slate-300 px-3 py-2 outline-none focus:border-amber-600" />
+          </div>
+        </div>
+
+        <div id="filterRentPriceSection" class="space-y-2.5">
+          <div>
+            <label class="block font-bold text-slate-800 mb-1.5">محدوده ودیعه / رهن (تومان)</label>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="fMinDeposit" type="number" placeholder="حداقل ودیعه" class="rounded-xl border border-slate-300 px-3 py-2 outline-none focus:border-amber-600" />
+              <input id="fMaxDeposit" type="number" placeholder="حداکثر ودیعه" class="rounded-xl border border-slate-300 px-3 py-2 outline-none focus:border-amber-600" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-800 mb-1.5">محدوده اجاره ماهانه (تومان)</label>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="fMinRent" type="number" placeholder="حداقل اجاره" class="rounded-xl border border-slate-300 px-3 py-2 outline-none focus:border-amber-600" />
+              <input id="fMaxRent" type="number" placeholder="حداکثر اجاره" class="rounded-xl border border-slate-300 px-3 py-2 outline-none focus:border-amber-600" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-800 mb-1.5">متراژ آپارتمان (متر مربع)</label>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="fMinArea" type="number" placeholder="حداقل متراژ" class="rounded-xl border border-slate-300 px-3 py-2 outline-none focus:border-amber-600" />
+            <input id="fMaxArea" type="number" placeholder="حداکثر متراژ" class="rounded-xl border border-slate-300 px-3 py-2 outline-none focus:border-amber-600" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-800 mb-1.5">سال ساخت</label>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="fMinYear" class="rounded-xl border border-slate-300 px-2.5 py-2 bg-white outline-none focus:border-amber-600"></select>
+            <select id="fMaxYear" class="rounded-xl border border-slate-300 px-2.5 py-2 bg-white outline-none focus:border-amber-600"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-800 mb-1.5">تعداد اتاق خواب</label>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="toggleFilterRoom('0')" id="fRoom-0" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-600">بدون اتاق</button>
+            <button type="button" onclick="toggleFilterRoom('1')" id="fRoom-1" class="w-8 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-600">۱</button>
+            <button type="button" onclick="toggleFilterRoom('2')" id="fRoom-2" class="w-8 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-600">۲</button>
+            <button type="button" onclick="toggleFilterRoom('3')" id="fRoom-3" class="w-8 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-600">۳</button>
+            <button type="button" onclick="toggleFilterRoom('4')" id="fRoom-4" class="w-8 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-600">۴</button>
+            <button type="button" onclick="toggleFilterRoom('5')" id="fRoom-5" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-600">۵ و بالاتر</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-800 mb-1.5">امکانات و ویژگی‌ها</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer">
+              <input type="checkbox" id="fParking" class="accent-amber-600" /> <span>پارکینگ</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer">
+              <input type="checkbox" id="fElevator" class="accent-amber-600" /> <span>آسانسور</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer">
+              <input type="checkbox" id="fStorage" class="accent-amber-600" /> <span>انباری</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer">
+              <input type="checkbox" id="fBalcony" class="accent-amber-600" /> <span>بالکن</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer col-span-2">
+              <input type="checkbox" id="fRenovated" class="accent-amber-600" /> <span>بازسازی شده</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3.5 border-t border-slate-200 bg-slate-50">
+        <button onclick="applyModalFilters()" class="w-full py-3 rounded-xl bg-amber-600 text-white text-xs font-extrabold shadow">
+          اعمال فیلترها و نمایش فایل‌ها
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL-SCREEN LISTING DETAILS VIEW -->
+  <div id="listingDetailScreen" class="hidden fixed inset-0 z-50 bg-white max-w-lg mx-auto overflow-y-auto">
+    <div class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-3 py-3 flex items-center justify-between">
+      <button onclick="handleBackFromDetail()" class="flex items-center gap-1.5 text-slate-800 font-bold text-xs bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-xl transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"/>
+        </svg>
+        <span>بازگشت</span>
+      </button>
+      <span class="text-xs font-extrabold text-slate-700">جزئیات کامل فایل</span>
+      <button id="detailFavBtn" onclick="toggleFavoriteFromDetail()" class="p-2 rounded-xl bg-slate-100 text-slate-600">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+        </svg>
+      </button>
+    </div>
+
+    <div id="listingDetailBody" class="pb-10"></div>
+  </div>
+
+  <!-- FULL-SCREEN PHOTO LIGHTBOX WITH SWIPE & NEXT/PREV -->
+  <div id="photoLightbox" class="hidden fixed inset-0 z-[60] bg-black text-white flex flex-col justify-between select-none"
+       ontouchstart="lightboxTouchStart(event)" ontouchend="lightboxTouchEnd(event)">
+    <div class="flex items-center justify-between p-4 bg-gradient-to-b from-black/80 to-transparent">
+      <button onclick="closeLightbox()" class="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-bold">بستن ×</button>
+      <span id="lightboxCounter" class="text-xs font-bold">۱ از ۱</span>
+      <div class="w-12"></div>
+    </div>
+
+    <div class="relative flex-1 flex items-center justify-center overflow-hidden px-2">
+      <button onclick="prevLightboxPhoto()" class="absolute right-3 z-10 w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"/></svg>
+      </button>
+
+      <img id="lightboxImg" src="" alt="تصویر تمام صفحه ملک" class="max-h-[78vh] max-w-full object-contain rounded-lg transition-all duration-200" />
+
+      <button onclick="nextLightboxPhoto()" class="absolute left-3 z-10 w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"/></svg>
+      </button>
+    </div>
+
+    <div class="p-4 text-center text-[11px] text-slate-400">
+      برای تغییر عکس، تصویر را به چپ یا راست بکشید یا از دکمه‌های کناری استفاده کنید
+    </div>
+  </div>
+
+  <!-- SUPER ADMIN AUTH MODAL -->
+  <div id="superAdminModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-xl">
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 rounded-2xl bg-slate-900 text-amber-400 mx-auto flex items-center justify-center text-xl">🔐</div>
+        <h3 class="text-base font-extrabold text-slate-900">ورود اختصاصی مدیر کل سایت</h3>
+        <p class="text-[11px] text-slate-500">این بخش ویژه ناظر ارشد سامانه است (رمز پیش‌فرض: 1362)</p>
+      </div>
+      <input id="superAdminPassInput" type="password" placeholder="رمز عبور مدیر سایت را وارد کنید..."
+        class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-center text-sm tracking-widest outline-none focus:border-amber-600" />
+      <p id="superAdminError" class="hidden text-center text-xs text-rose-600 font-bold">رمز عبور اشتباه است!</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="closeSuperAdminAuth()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">انصراف</button>
+        <button onclick="verifySuperAdmin()" class="py-2.5 rounded-xl bg-slate-900 text-amber-400 text-xs font-extrabold">ورود به پنل نظارت</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUB-MODAL FOR AGENCY PROFILE EDIT / RECENT VIEWS / REPORTS -->
+  <div id="subPanelModal" class="hidden fixed inset-0 z-50 bg-white max-w-lg mx-auto overflow-y-auto">
+    <div class="sticky top-0 z-20 bg-white border-b border-slate-200 px-3 py-3 flex items-center justify-between">
+      <button onclick="closeSubPanel()" class="flex items-center gap-1 text-xs font-bold bg-slate-100 px-3 py-2 rounded-xl">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        <span>بازگشت</span>
+      </button>
+      <h3 id="subPanelTitle" class="text-xs font-extrabold text-slate-800">پنل</h3>
+      <div class="w-14"></div>
+    </div>
+    <div id="subPanelBody" class="p-3.5 pb-12 space-y-3"></div>
+  </div>
+</div>
+
+<script>
+  // --- SUPABASE CLOUD CONFIG ---
+  const SUPABASE_REST_URL = 'https://yflsfaxqmirjfhotnhli.supabase.co/rest/v1';
+  const SUPABASE_API_KEY = 'sb_publishable_oJuKAMM-R7ervnixBYFEjg_zt_27R5w';
+  const STORAGE_KEY = 'amlak_mojalal_v5_data';
+
+  const defaultData = {
+    role: 'user',
+    activeConsultantId: 'c1',
+    favorites: ['l1'],
+    recentViews: ['l1', 'l2'],
+    agencyProfile: {
+      name: 'آژانس املاک مجلل (میدان مرکزی خیابان صفا)',
+      slogan: 'انتخابی مطمئن برای خرید، فروش و اجاره لوکس‌ترین آپارتمان‌های منطقه',
+      experience: '۴ سال سابقه درخشان و تخصصی در معاملات ملکی',
+      description: 'آژانس املاک مجلل با بهره‌گیری از مشاوران مجرب، کارشناسی دقیق قیمت و فایلینگ اختصاصی آپارتمان‌های مسکونی، همراه مطمئن شما در تمامی مراحل قرارداد تا انتقال سند است.',
+      specialties: 'خرید و فروش آپارتمان • رهن و اجاره مسکونی • مشاوره تخصصی سرمایه‌گذاری ملکی',
+      highlights: 'فایلینگ اختصاصی و به‌روز • تنظیم قراردادهای حقوقی معتبر • مشاوره رایگان قیمت‌گذاری',
+      instagram: '@amlak_mojalal_ksh',
+      phone: '09186189673',
+      landline: '083-38398151',
+      hours: 'همه‌روزه از ساعت ۹:۰۰ تا ۱۳:۳۰ و ۱۶:۰۰ تا ۲۱:۰۰',
+      address: 'کرمانشاه، میدان مرکزی، خیابان صفا، پلاک ۱۹'
+    },
+    consultants: [
+      { id: 'c1', name: 'مهندس امیر جعفری', phone: '09181112233', roleTitle: 'مشاور ارشد فروش', status: 'approved', joinedAt: '۱۴۰۳/۰۲/۱۰' },
+      { id: 'c2', name: 'مسعود مردانی', phone: '09182223344', roleTitle: 'مشاور رهن و اجاره', status: 'approved', joinedAt: '۱۴۰۳/۰۴/۱۵' },
+      { id: 'c3', name: 'مهندس نظری', phone: '09183334455', roleTitle: 'مشاور آپارتمان', status: 'approved', joinedAt: '۱۴۰۳/۰۶/۰۱' },
+      { id: 'c4', name: 'سارا کاظمی', phone: '09184445566', roleTitle: 'مشاور جدید', status: 'pending', joinedAt: '۱۴۰۵/۰۹/۱۵' }
+    ],
+    listings: [
+      {
+        id: 'l1',
+        category: 'sale',
+        title: 'آپارتمان ۱۲۸ متری دو خوابه فول امکانات و بازسازی شده',
+        area: 128,
+        rooms: 2,
+        year: 1399,
+        floor: '۴ از ۶',
+        price: 11500000000,
+        deposit: 0,
+        rent: 0,
+        convertible: false,
+        features: { parking: true, elevator: true, storage: true, balcony: true, renovated: true },
+        description: 'واحد بسیار خوش‌نقشه با نورگیری عالی جنوبی، کابینت های‌گلاس ترک، کف سرامیک سوپرپولیش، پکیج و رادیاتور، مشاعات تمام سنگ و همسایگان بسیار محترم. سند تک‌برگ آماده انتقال.',
+        photos: [
+          'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80',
+          'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80',
+          'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=900&q=80'
+        ],
+        consultantId: 'c1',
+        consultantName: 'مهندس امیر جعفری',
+        consultantPhone: '09181112233',
+        status: 'approved',
+        createdAt: '۱۴۰۵/۰۹/۱۲',
+        daysAgo: 2,
+        views: 184,
+        dailyViews: [12, 18, 15, 22, 19, 25, 14, 21, 17, 21]
+      },
+      {
+        id: 'l2',
+        category: 'sale',
+        title: 'آپارتمان ۱۱۰ متری نوساز کلید نخورده تک‌واحدی',
+        area: 110,
+        rooms: 2,
+        year: 1404,
+        floor: '۳ از ۵',
+        price: 10200000000,
+        deposit: 0,
+        rent: 0,
+        convertible: false,
+        features: { parking: true, elevator: true, storage: true, balcony: true, renovated: false },
+        description: 'ساختمان تک‌واحدی خلوت با متریال درجه یک، آسانسور تمام اتوماتیک، پارکینگ اختصاصی بدون مزاحم و بالکن کاربردی قابل چیدمان.',
+        photos: [
+          'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80',
+          'https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=900&q=80'
+        ],
+        consultantId: 'c3',
+        consultantName: 'مهندس نظری',
+        consultantPhone: '09183334455',
+        status: 'approved',
+        createdAt: '۱۴۰۵/۰۹/۱۰',
+        daysAgo: 5,
+        views: 142,
+        dailyViews: [9, 14, 11, 16, 15, 18, 12, 17, 14, 16]
+      },
+      {
+        id: 'l3',
+        category: 'rent',
+        title: 'رهن و اجاره آپارتمان ۱۴۰ متری سه‌خوابه لوکس',
+        area: 140,
+        rooms: 3,
+        year: 1401,
+        floor: '۲ از ۵',
+        price: 0,
+        deposit: 700000000,
+        rent: 18000000,
+        convertible: true,
+        features: { parking: true, elevator: true, storage: true, balcony: true, renovated: false },
+        description: 'آپارتمان سه‌خوابه بسیار دلباز با سالن پرده‌خور، اتاق خواب مستر، آشپزخانه بزرگ و دسترسی عالی. تخلیه و آماده تحویل فوری به خانواده.',
+        photos: [
+          'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=900&q=80',
+          'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=80'
+        ],
+        consultantId: 'c2',
+        consultantName: 'مسعود مردانی',
+        consultantPhone: '09182223344',
+        status: 'approved',
+        createdAt: '۱۴۰۵/۰۹/۱۴',
+        daysAgo: 1,
+        views: 96,
+        dailyViews: [6, 8, 10, 9, 11, 8, 12, 9, 10, 13]
+      },
+      {
+        id: 'l4',
+        category: 'rent',
+        title: 'آپارتمان ۹۵ متری دو خوابه تمیز و خوش‌نقشه',
+        area: 95,
+        rooms: 2,
+        year: 1396,
+        floor: '۱ از ۴',
+        price: 0,
+        deposit: 600000000,
+        rent: 15000000,
+        convertible: false,
+        features: { parking: true, elevator: false, storage: true, balcony: true, renovated: true },
+        description: 'واحد تازه نقاشی و بازسازی شده، نورگیر عالی، کمد دیواری جادار در هر دو اتاق خواب و موقعیت آرام.',
+        photos: [
+          'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=900&q=80'
+        ],
+        consultantId: 'c2',
+        consultantName: 'مسعود مردانی',
+        consultantPhone: '09182223344',
+        status: 'approved',
+        createdAt: '۱۴۰۵/۰۹/۰۱',
+        daysAgo: 15,
+        views: 210,
+        dailyViews: [18, 21, 19, 24, 20, 22, 19, 23, 21, 23]
+      },
+      {
+        id: 'l5',
+        category: 'sale',
+        title: 'آپارتمان ۱۵۵ متری سه‌خوابه تک‌واحدی در صف تایید',
+        area: 155,
+        rooms: 3,
+        year: 1403,
+        floor: '۵ از ۵',
+        price: 14800000000,
+        deposit: 0,
+        rent: 0,
+        convertible: false,
+        features: { parking: true, elevator: true, storage: true, balcony: true, renovated: false },
+        description: 'پنت‌هاوس تک‌واحدی با ویوی بی‌نظیر، متریال وارداتی، سیستم هوشمند و لابی مجلل.',
+        photos: [
+          'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80'
+        ],
+        consultantId: 'c1',
+        consultantName: 'مهندس امیر جعفری',
+        consultantPhone: '09181112233',
+        status: 'pending',
+        createdAt: '۱۴۰۵/۰۹/۱۶',
+        daysAgo: 0,
+        views: 0,
+        dailyViews: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      }
+    ]
+  };
+
+  let state = loadLocalState();
+  let uploadedPhotos = [];
+  let activeDetailId = null;
+  let lightboxPhotos = [];
+  let lightboxIndex = 0;
+  let touchStartX = 0;
+  let teamReportRange = '30';
+
+  let filters = {
+    category: 'all',
+    minPrice: '', maxPrice: '',
+    minDeposit: '', maxDeposit: '',
+    minRent: '', maxRent: '',
+    minArea: '', maxArea: '',
+    minYear: '', maxYear: '',
+    rooms: [],
+    parking: false, elevator: false, storage: false, balcony: false, renovated: false
+  };
+
+  function loadLocalState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(defaultData));
+  }
+
+  function saveLocalState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  // --- SUPABASE CLOUD CONFIG ---
+  function setSyncDot(status) {
+    const dot = document.getElementById('syncStatusDot');
+    if (!dot) return;
+    if (status === 'ok') { dot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-500'; dot.title = 'متصل به دیتابیس آنلاین'; }
+    else if (status === 'sync') { dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse'; dot.title = 'در حال همگام‌سازی...'; }
+    else { dot.className = 'inline-block w-2 h-2 rounded-full bg-rose-500'; dot.title = 'حالت آفلاین / بررسی اتصال'; }
+  }
+
+  function sbHeaders(prefer = 'return=representation') {
+    return {
+      'apikey': SUPABASE_API_KEY,
+      'Authorization': `Bearer ${SUPABASE_API_KEY}`,
+      'Content-Type': 'application/json',
+      'Prefer': prefer
+    };
+  }
+
+  function listingToRow(l) {
+    return {
+      id: l.id,
+      category: l.category,
+      title: l.title,
+      area: Number(l.area),
+      rooms: Number(l.rooms || 0),
+      year: Number(l.year),
+      floor: l.floor,
+      price: Number(l.price || 0),
+      deposit: Number(l.deposit || 0),
+      rent: Number(l.rent || 0),
+      convertible: Boolean(l.convertible),
+      features: l.features || {},
+      description: l.description || '',
+      photos: l.photos || [],
+      consultant_id: l.consultantId || null,
+      consultant_name: l.consultantName || '',
+      consultant_phone: l.consultantPhone || '',
+      status: l.status || 'pending',
+      created_at: l.createdAt || '',
+      days_ago: Number(l.daysAgo || 0),
+      views: Number(l.views || 0),
+      daily_views: l.dailyViews || [0,0,0,0,0,0,0,0,0,0]
+    };
+  }
+
+  function rowToListing(r) {
+    return {
+      id: r.id,
+      category: r.category,
+      title: r.title,
+      area: Number(r.area),
+      rooms: Number(r.rooms ?? 2),
+      year: Number(r.year),
+      floor: r.floor,
+      price: Number(r.price || 0),
+      deposit: Number(r.deposit || 0),
+      rent: Number(r.rent || 0),
+      convertible: Boolean(r.convertible),
+      features: r.features || {},
+      description: r.description || '',
+      photos: Array.isArray(r.photos) ? r.photos : [],
+      consultantId: r.consultant_id,
+      consultantName: r.consultant_name,
+      consultantPhone: r.consultant_phone,
+      status: r.status || 'pending',
+      createdAt: r.created_at || '',
+      daysAgo: Number(r.days_ago || 0),
+      views: Number(r.views || 0),
+      dailyViews: Array.isArray(r.daily_views) ? r.daily_views : [0,0,0,0,0,0,0,0,0,0]
+    };
+  }
+
+  function consultantToRow(c) {
+    return {
+      id: c.id,
+      name: c.name,
+      phone: c.phone,
+      role_title: c.roleTitle,
+      status: c.status,
+      joined_at: c.joinedAt
+    };
+  }
+
+  function rowToConsultant(r) {
+    return {
+      id: r.id,
+      name: r.name,
+      phone: r.phone,
+      roleTitle: r.role_title,
+      status: r.status,
+      joinedAt: r.joined_at
+    };
+  }
+
+  async function seedDefaultsIfEmpty(rowsListings, rowsConsultants, rowsProfile) {
+    try {
+      if (!rowsProfile || rowsProfile.length === 0) {
+        await fetch(`${SUPABASE_REST_URL}/agency_profile`, {
+          method: 'POST',
+          headers: sbHeaders('resolution=merge-duplicates,return=minimal'),
+          body: JSON.stringify({ id: 'main', data: defaultData.agencyProfile })
+        });
+      }
+      if (!rowsConsultants || rowsConsultants.length === 0) {
+        await fetch(`${SUPABASE_REST_URL}/consultants`, {
+          method: 'POST',
+          headers: sbHeaders('resolution=merge-duplicates,return=minimal'),
+          body: JSON.stringify(defaultData.consultants.map(consultantToRow))
+        });
+      }
+      if (!rowsListings || rowsListings.length === 0) {
+        await fetch(`${SUPABASE_REST_URL}/listings`, {
+          method: 'POST',
+          headers: sbHeaders('resolution=merge-duplicates,return=minimal'),
+          body: JSON.stringify(defaultData.listings.map(listingToRow))
+        });
+      }
+    } catch (e) {}
+  }
+
+  async function refreshFromCloud(showToast = false) {
+    setSyncDot('sync');
+    try {
+      const [resL, resC, resP] = await Promise.all([
+        fetch(`${SUPABASE_REST_URL}/listings?select=*`, { headers: sbHeaders() }),
+        fetch(`${SUPABASE_REST_URL}/consultants?select=*`, { headers: sbHeaders() }),
+        fetch(`${SUPABASE_REST_URL}/agency_profile?select=*&id=eq.main`, { headers: sbHeaders() })
+      ]);
+
+      if (!resL.ok || !resC.ok || !resP.ok) throw new Error('Supabase HTTP error');
+
+      const [rawL, rawC, rawP] = await Promise.all([resL.json(), resC.json(), resP.json()]);
+
+      if (rawL.length === 0 && rawC.length === 0 && rawP.length === 0) {
+        await seedDefaultsIfEmpty(rawL, rawC, rawP);
+        setSyncDot('ok');
+        if (showToast) alert('اطلاعات اولیه در دیتابیس آنلاین ثبت شد.');
+        return;
+      }
+
+      if (Array.isArray(rawL) && rawL.length > 0) {
+        state.listings = rawL.map(rowToListing);
+      }
+      if (Array.isArray(rawC) && rawC.length > 0) {
+        state.consultants = rawC.map(rowToConsultant);
+      }
+      if (Array.isArray(rawP) && rawP.length > 0 && rawP[0].data) {
+        state.agencyProfile = rawP[0].data;
+      }
+
+      saveLocalState();
+      setSyncDot('ok');
+      renderListings();
+      renderFavorites();
+      if (!document.getElementById('view-management').classList.contains('hidden')) {
+        renderManagementTab();
+      }
+      if (showToast) alert('اطلاعات با دیتابیس آنلاین همگام‌سازی شد.');
+    } catch (err) {
+      setSyncDot('err');
+      if (showToast) alert('خطا در ارتباط با دیتابیس آنلاین؛ داده‌های محلی نمایش داده می‌شوند.');
+    }
+  }
+
+  async function upsertListingCloud(listing) {
+    saveLocalState();
+    setSyncDot('sync');
+    try {
+      const res = await fetch(`${SUPABASE_REST_URL}/listings`, {
+        method: 'POST',
+        headers: sbHeaders('resolution=merge-duplicates,return=minimal'),
+        body: JSON.stringify(listingToRow(listing))
+      });
+      setSyncDot(res.ok ? 'ok' : 'err');
+    } catch (e) {
+      setSyncDot('err');
+    }
+  }
+
+  async function deleteListingCloud(id) {
+    saveLocalState();
+    setSyncDot('sync');
+    try {
+      const res = await fetch(`${SUPABASE_REST_URL}/listings?id=eq.${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: sbHeaders('return=minimal')
+      });
+      setSyncDot(res.ok ? 'ok' : 'err');
+    } catch (e) {
+      setSyncDot('err');
+    }
+  }
+
+  async function upsertConsultantCloud(consultant) {
+    saveLocalState();
+    setSyncDot('sync');
+    try {
+      const res = await fetch(`${SUPABASE_REST_URL}/consultants`, {
+        method: 'POST',
+        headers: sbHeaders('resolution=merge-duplicates,return=minimal'),
+        body: JSON.stringify(consultantToRow(consultant))
+      });
+      setSyncDot(res.ok ? 'ok' : 'err');
+    } catch (e) {
+      setSyncDot('err');
+    }
+  }
+
+  async function deleteConsultantCloud(id) {
+    saveLocalState();
+    setSyncDot('sync');
+    try {
+      const res = await fetch(`${SUPABASE_REST_URL}/consultants?id=eq.${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: sbHeaders('return=minimal')
+      });
+      setSyncDot(res.ok ? 'ok' : 'err');
+    } catch (e) {
+      setSyncDot('err');
+    }
+  }
+
+  async function saveAgencyProfileCloud() {
+    saveLocalState();
+    setSyncDot('sync');
+    try {
+      const res = await fetch(`${SUPABASE_REST_URL}/agency_profile`, {
+        method: 'POST',
+        headers: sbHeaders('resolution=merge-duplicates,return=minimal'),
+        body: JSON.stringify({ id: 'main', data: state.agencyProfile, updated_at: new Date().toISOString() })
+      });
+      setSyncDot(res.ok ? 'ok' : 'err');
+    } catch (e) {
+      setSyncDot('err');
+    }
+  }
+
+  // --- PERSIAN NUMBER & READABLE CURRENCY FORMATTERS ---
+  function toPersianDigits(val) {
+    const persian = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+    return String(val).replace(/\d/g, d => persian[d]);
+  }
+
+  function formatNumber(num) {
+    if (!num && num !== 0) return '۰';
+    return toPersianDigits(Number(num).toLocaleString('en-US'));
+  }
+
+  function formatReadableToman(num) {
+    const n = Number(num);
+    if (!n || n <= 0) return 'توافقی / رایگان';
+    const billions = Math.floor(n / 1000000000);
+    const millions = Math.floor((n % 1000000000) / 1000000);
+    const thousands = Math.floor((n % 1000000) / 1000);
+    let parts = [];
+    if (billions > 0) parts.push(`${toPersianDigits(billions)} میلیارد`);
+    if (millions > 0) parts.push(`${toPersianDigits(millions)} میلیون`);
+    if (billions === 0 && millions === 0 && thousands > 0) parts.push(`${toPersianDigits(thousands)} هزار`);
+    if (parts.length === 0) return `${formatNumber(n)} تومان`;
+    return `${parts.join(' و ')} تومان`;
+  }
+
+  function updateLivePriceHint(inputId, hintId) {
+    const val = document.getElementById(inputId).value;
+    const hint = document.getElementById(hintId);
+    if (!val || Number(val) <= 0) {
+      hint.textContent = '';
+      return;
+    }
+    hint.textContent = `معادل خوانا: ${formatReadableToman(val)}`;
+  }
+
+  // --- INIT YEAR DROPDOWNS ---
+  function initYearDropdowns() {
+    const minSel = document.getElementById('fMinYear');
+    const maxSel = document.getElementById('fMaxYear');
+    let minOpts = '<option value="">حداقل سال ساخت (همه)</option>';
+    let maxOpts = '<option value="">حداکثر سال ساخت (همه)</option>';
+    for (let y = 1405; y >= 1371; y--) {
+      minOpts += `<option value="${y}">${toPersianDigits(y)}</option>`;
+      maxOpts += `<option value="${y}">${toPersianDigits(y)}</option>`;
+    }
+    minOpts += '<option value="1370">۱۳۷۰ و قبل از آن</option>';
+    maxOpts += '<option value="1370">۱۳۷۰ و قبل از آن</option>';
+    minSel.innerHTML = minOpts;
+    maxSel.innerHTML = maxOpts;
+  }
+
+  // --- NAVIGATION TABS ---
+  function switchTab(tab) {
+    ['listings', 'favorites', 'register', 'management'].forEach(t => {
+      document.getElementById(`view-${t}`).classList.add('hidden');
+      const btn = document.getElementById(`nav-${t}`);
+      btn.classList.remove('text-amber-600', 'font-bold');
+      btn.classList.add('text-slate-500', 'font-medium');
+    });
+
+    document.getElementById(`view-${tab}`).classList.remove('hidden');
+    const activeBtn = document.getElementById(`nav-${tab}`);
+    activeBtn.classList.remove('text-slate-500', 'font-medium');
+    activeBtn.classList.add('text-amber-600', 'font-bold');
+
+    document.getElementById('topFilterBar').style.display = tab === 'listings' ? 'flex' : 'none';
+
+    if (tab === 'listings') renderListings();
+    if (tab === 'favorites') renderFavorites();
+    if (tab === 'register') prepareRegisterTab();
+    if (tab === 'management') renderManagementTab();
+  }
+
+  // --- QUICK & MODAL FILTERS ---
+  function toggleQuickCategory(cat) {
+    filters.category = filters.category === cat ? 'all' : cat;
+    syncFilterUI();
+    renderListings();
+  }
+
+  function setModalCategory(cat) {
+    filters.category = cat;
+    syncFilterUI();
+  }
+
+  function toggleFilterRoom(r) {
+    const idx = filters.rooms.indexOf(r);
+    if (idx >= 0) filters.rooms.splice(idx, 1);
+    else filters.rooms.push(r);
+    syncFilterUI();
+  }
+
+  function syncFilterUI() {
+    const saleBtn = document.getElementById('quickSaleBtn');
+    const rentBtn = document.getElementById('quickRentBtn');
+    saleBtn.className = filters.category === 'sale'
+      ? 'shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border border-amber-600 bg-amber-600 text-white transition'
+      : 'shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-slate-100 text-slate-700 transition';
+    rentBtn.className = filters.category === 'rent'
+      ? 'shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border border-amber-600 bg-amber-600 text-white transition'
+      : 'shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-slate-100 text-slate-700 transition';
+
+    ['all', 'sale', 'rent'].forEach(c => {
+      const el = document.getElementById(`fCat-${c}`);
+      if (!el) return;
+      el.className = filters.category === c
+        ? 'py-2 rounded-xl border font-bold border-amber-600 bg-amber-50 text-amber-800'
+        : 'py-2 rounded-xl border font-bold border-slate-200 text-slate-600';
+    });
+
+    document.getElementById('filterSalePriceSection').style.display = filters.category === 'rent' ? 'none' : 'block';
+    document.getElementById('filterRentPriceSection').style.display = filters.category === 'sale' ? 'none' : 'block';
+
+    ['0', '1', '2', '3', '4', '5'].forEach(r => {
+      const btn = document.getElementById(`fRoom-${r}`);
+      if (!btn) return;
+      const active = filters.rooms.includes(r);
+      btn.className = active
+        ? (r === '0' || r === '5'
+            ? 'px-2.5 py-1.5 rounded-lg border border-amber-600 bg-amber-600 text-white text-[11px] font-bold'
+            : 'w-8 py-1.5 rounded-lg border border-amber-600 bg-amber-600 text-white text-[11px] font-bold')
+        : (r === '0' || r === '5'
+            ? 'px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-600'
+            : 'w-8 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-600');
+    });
+
+    let count = 0;
+    if (filters.category !== 'all') count++;
+    if (filters.minPrice || filters.maxPrice) count++;
+    if (filters.minDeposit || filters.maxDeposit) count++;
+    if (filters.minRent || filters.maxRent) count++;
+    if (filters.minArea || filters.maxArea) count++;
+    if (filters.minYear || filters.maxYear) count++;
+    if (filters.rooms.length) count++;
+    if (filters.parking) count++;
+    if (filters.elevator) count++;
+    if (filters.storage) count++;
+    if (filters.balcony) count++;
+    if (filters.renovated) count++;
+
+    const badge = document.getElementById('activeFilterBadge');
+    const clearBtn = document.getElementById('clearQuickFiltersBtn');
+    if (count > 0) {
+      badge.textContent = toPersianDigits(count);
+      badge.classList.remove('hidden');
+      clearBtn.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+      clearBtn.classList.add('hidden');
+    }
+  }
+
+  function openFilterModal() {
+    document.getElementById('fMinPrice').value = filters.minPrice;
+    document.getElementById('fMaxPrice').value = filters.maxPrice;
+    document.getElementById('fMinDeposit').value = filters.minDeposit;
+    document.getElementById('fMaxDeposit').value = filters.maxDeposit;
+    document.getElementById('fMinRent').value = filters.minRent;
+    document.getElementById('fMaxRent').value = filters.maxRent;
+    document.getElementById('fMinArea').value = filters.minArea;
+    document.getElementById('fMaxArea').value = filters.maxArea;
+    document.getElementById('fMinYear').value = filters.minYear;
+    document.getElementById('fMaxYear').value = filters.maxYear;
+    document.getElementById('fParking').checked = filters.parking;
+    document.getElementById('fElevator').checked = filters.elevator;
+    document.getElementById('fStorage').checked = filters.storage;
+    document.getElementById('fBalcony').checked = filters.balcony;
+    document.getElementById('fRenovated').checked = filters.renovated;
+    syncFilterUI();
+    document.getElementById('filterModal').classList.remove('hidden');
+  }
+
+  function closeFilterModal() {
+    document.getElementById('filterModal').classList.add('hidden');
+  }
+
+  function applyModalFilters() {
+    filters.minPrice = document.getElementById('fMinPrice').value;
+    filters.maxPrice = document.getElementById('fMaxPrice').value;
+    filters.minDeposit = document.getElementById('fMinDeposit').value;
+    filters.maxDeposit = document.getElementById('fMaxDeposit').value;
+    filters.minRent = document.getElementById('fMinRent').value;
+    filters.maxRent = document.getElementById('fMaxRent').value;
+    filters.minArea = document.getElementById('fMinArea').value;
+    filters.maxArea = document.getElementById('fMaxArea').value;
+    filters.minYear = document.getElementById('fMinYear').value;
+    filters.maxYear = document.getElementById('fMaxYear').value;
+    filters.parking = document.getElementById('fParking').checked;
+    filters.elevator = document.getElementById('fElevator').checked;
+    filters.storage = document.getElementById('fStorage').checked;
+    filters.balcony = document.getElementById('fBalcony').checked;
+    filters.renovated = document.getElementById('fRenovated').checked;
+    syncFilterUI();
+    closeFilterModal();
+    renderListings();
+  }
+
+  function resetAllFilters() {
+    filters = {
+      category: 'all', minPrice: '', maxPrice: '', minDeposit: '', maxDeposit: '',
+      minRent: '', maxRent: '', minArea: '', maxArea: '', minYear: '', maxYear: '',
+      rooms: [], parking: false, elevator: false, storage: false, balcony: false, renovated: false
+    };
+    document.getElementById('searchInput').value = '';
+    syncFilterUI();
+    closeFilterModal();
+    renderListings();
+  }
+
+  // --- RENDER LISTINGS ---
+  function getFilteredListings() {
+    const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+    const sort = document.getElementById('sortSelect').value;
+
+    let list = state.listings.filter(item => {
+      if (item.status !== 'approved') return false;
+      if (filters.category !== 'all' && item.category !== filters.category) return false;
+      if (q && !item.title.toLowerCase().includes(q) && !String(item.area).includes(q)) return false;
+
+      if (item.category === 'sale') {
+        if (filters.minPrice && item.price < Number(filters.minPrice)) return false;
+        if (filters.maxPrice && item.price > Number(filters.maxPrice)) return false;
+      } else {
+        if (filters.minDeposit && item.deposit < Number(filters.minDeposit)) return false;
+        if (filters.maxDeposit && item.deposit > Number(filters.maxDeposit)) return false;
+        if (filters.minRent && item.rent < Number(filters.minRent)) return false;
+        if (filters.maxRent && item.rent > Number(filters.maxRent)) return false;
+      }
+
+      if (filters.minArea && item.area < Number(filters.minArea)) return false;
+      if (filters.maxArea && item.area > Number(filters.maxArea)) return false;
+
+      if (filters.minYear) {
+        const minY = Number(filters.minYear);
+        if (minY === 1370) {
+          if (item.year > 1370) return false;
+        } else if (item.year < minY) return false;
+      }
+      if (filters.maxYear) {
+        const maxY = Number(filters.maxYear);
+        if (maxY === 1370) {
+          if (item.year > 1370) return false;
+        } else if (item.year > maxY) return false;
+      }
+
+      if (filters.rooms.length > 0) {
+        const rKey = item.rooms >= 5 ? '5' : String(item.rooms);
+        if (!filters.rooms.includes(rKey)) return false;
+      }
+
+      if (filters.parking && !item.features.parking) return false;
+      if (filters.elevator && !item.features.elevator) return false;
+      if (filters.storage && !item.features.storage) return false;
+      if (filters.balcony && !item.features.balcony) return false;
+      if (filters.renovated && !item.features.renovated) return false;
+
+      return true;
+    });
+
+    list.sort((a, b) => {
+      const valA = a.category === 'sale' ? a.price : a.deposit;
+      const valB = b.category === 'sale' ? b.price : b.deposit;
+      if (sort === 'price_asc') return valA - valB;
+      if (sort === 'price_desc') return valB - valA;
+      if (sort === 'area_desc') return b.area - a.area;
+      if (sort === 'area_asc') return a.area - b.area;
+      return a.daysAgo - b.daysAgo;
+    });
+
+    return list;
+  }
+
+  function buildListingCardHTML(item) {
+    const isFav = state.favorites.includes(item.id);
+    const thumb = item.photos && item.photos.length > 0
+      ? item.photos[0]
+      : 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=60';
+    const roomLabel = item.rooms === 0 ? 'بدون اتاق' : (item.rooms >= 5 ? '۵+ خواب' : `${toPersianDigits(item.rooms)} خواب`);
+
+    let priceBlock = '';
+    if (item.category === 'sale') {
+      const perMeter = Math.round(item.price / Math.max(1, item.area));
+      priceBlock = `
+        <div class="text-xs font-extrabold text-slate-900">${formatReadableToman(item.price)}</div>
+        <div class="text-[10px] text-slate-500">${formatNumber(item.price)} تومان • متری ${formatReadableToman(perMeter)}</div>
+      `;
+    } else {
+      priceBlock = `
+        <div class="text-xs font-extrabold text-slate-900">ودیعه: ${formatReadableToman(item.deposit)}</div>
+        <div class="text-[11px] font-bold text-amber-700">اجاره: ${item.rent === 0 ? 'رهن کامل' : formatReadableToman(item.rent)}</div>
+      `;
+    }
+
+    return `
+      <article onclick="openListingDetail('${item.id}')"
+        class="bg-white rounded-2xl p-2.5 border border-slate-200/90 hover:border-amber-400 shadow-xs flex gap-3 cursor-pointer active:scale-[0.99] transition relative">
+        <div class="relative w-28 h-28 shrink-0 rounded-xl overflow-hidden bg-slate-100">
+          <img src="${thumb}" alt="${item.title}" class="w-full h-full object-cover" />
+          <span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold text-white ${item.category === 'sale' ? 'bg-slate-900/85' : 'bg-amber-600/95'}">
+            ${item.category === 'sale' ? 'فروش' : 'اجاره'}
+          </span>
+          ${item.photos.length > 1 ? `<span class="absolute bottom-1.5 left-1.5 bg-black/65 text-white text-[10px] px-1.5 py-0.5 rounded-md">📷 ${toPersianDigits(item.photos.length)}</span>` : ''}
+        </div>
+
+        <div class="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+          <div class="flex items-start justify-between gap-1.5">
+            <h3 class="text-xs font-extrabold text-slate-900 line-clamp-2 leading-5">${item.title}</h3>
+            <button onclick="event.stopPropagation(); toggleFavorite('${item.id}')" title="افزودن به علاقه‌مندی‌ها"
+              class="shrink-0 p-1.5 rounded-full ${isFav ? 'text-rose-600 bg-rose-50' : 'text-slate-400 hover:bg-slate-100'} transition">
+              <svg class="w-4 h-4" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-600 my-1">
+            <span class="bg-slate-100 px-2 py-0.5 rounded-md font-semibold">${toPersianDigits(item.area)} متر</span>
+            <span class="bg-slate-100 px-2 py-0.5 rounded-md font-semibold">${roomLabel}</span>
+            <span class="bg-slate-100 px-2 py-0.5 rounded-md font-semibold">ساخت ${toPersianDigits(item.year)}</span>
+          </div>
+
+          <div class="pt-1 border-t border-slate-100 flex items-end justify-between">
+            <div>${priceBlock}</div>
+            ${item.convertible ? '<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">قابل تبدیل</span>' : ''}
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderListings() {
+    const list = getFilteredListings();
+    document.getElementById('listingsCountText').textContent = `${toPersianDigits(list.length)} فایل آپارتمان مسکونی فعال`;
+    const container = document.getElementById('listingsContainer');
+    if (list.length === 0) {
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl p-8 text-center border border-slate-200 space-y-2">
+          <div class="text-2xl">🏢</div>
+          <p class="text-xs font-bold text-slate-700">فایلی با این مشخصات پیدا نشد</p>
+          <button onclick="resetAllFilters()" class="text-xs text-amber-700 font-extrabold underline">پاک کردن فیلترها</button>
+        </div>`;
+      return;
+    }
+    container.innerHTML = list.map(buildListingCardHTML).join('');
+  }
+
+  // --- FAVORITES ---
+  function toggleFavorite(id) {
+    const idx = state.favorites.indexOf(id);
+    if (idx >= 0) state.favorites.splice(idx, 1);
+    else state.favorites.push(id);
+    saveLocalState();
+    renderListings();
+    renderFavorites();
+    if (activeDetailId === id) updateDetailFavIcon(id);
+  }
+
+  function toggleFavoriteFromDetail() {
+    if (activeDetailId) toggleFavorite(activeDetailId);
+  }
+
+  function updateDetailFavIcon(id) {
+    const isFav = state.favorites.includes(id);
+    const btn = document.getElementById('detailFavBtn');
+    btn.className = isFav ? 'p-2 rounded-xl bg-rose-50 text-rose-600' : 'p-2 rounded-xl bg-slate-100 text-slate-600';
+    btn.innerHTML = `
+      <svg class="w-5 h-5" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+      </svg>`;
+  }
+
+  function renderFavorites() {
+    const favItems = state.listings.filter(l => state.favorites.includes(l.id) && l.status === 'approved');
+    document.getElementById('favCountBadge').textContent = `${toPersianDigits(favItems.length)} مورد`;
+    const container = document.getElementById('favoritesContainer');
+    if (favItems.length === 0) {
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl p-8 text-center border border-slate-200 space-y-2">
+          <div class="text-2xl">🤍</div>
+          <p class="text-xs font-bold text-slate-700">هنوز فایلی را به علاقه‌مندی‌ها اضافه نکرده‌اید</p>
+          <p class="text-[11px] text-slate-500">با زدن آیکون قلب روی هر آگهی، فایل در اینجا ذخیره می‌شود</p>
+        </div>`;
+      return;
+    }
+    container.innerHTML = favItems.map(buildListingCardHTML).join('');
+  }
+
+  // --- FULL-SCREEN LISTING DETAILS & BROWSER BACK BUTTON ---
+  function openListingDetail(id, pushHistory = true) {
+    const item = state.listings.find(l => l.id === id);
+    if (!item) return;
+
+    activeDetailId = id;
+    item.views = (item.views || 0) + 1;
+    if (item.dailyViews && item.dailyViews.length) {
+      item.dailyViews[item.dailyViews.length - 1] += 1;
+    }
+    state.recentViews = [id, ...state.recentViews.filter(v => v !== id)].slice(0, 15);
+    upsertListingCloud(item);
+
+    updateDetailFavIcon(id);
+
+    const photos = item.photos && item.photos.length
+      ? item.photos
+      : ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80'];
+    lightboxPhotos = photos;
+
+    const roomLabel = item.rooms === 0 ? 'بدون اتاق' : (item.rooms >= 5 ? '۵ خواب و بالاتر' : `${toPersianDigits(item.rooms)} خواب`);
+    const isInternalRole = ['consultant', 'agency', 'superadmin'].includes(state.role);
+
+    const similar = state.listings.filter(other => {
+      if (other.id === item.id || other.status !== 'approved' || other.category !== item.category) return false;
+      if (item.category === 'sale') {
+        const diff = Math.abs(other.price - item.price) / Math.max(1, item.price);
+        return diff <= 0.15;
+      } else {
+        const baseA = item.deposit + item.rent * 30;
+        const baseB = other.deposit + other.rent * 30;
+        if (baseA === 0) return true;
+        return Math.abs(baseB - baseA) / baseA <= 0.20;
+      }
+    });
+
+    const priceHTML = item.category === 'sale'
+      ? `
+        <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-600">قیمت کل:</span>
+            <span class="text-sm font-extrabold text-slate-900">${formatReadableToman(item.price)}</span>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500">
+            <span>مبلغ دقیق به عدد:</span>
+            <span>${formatNumber(item.price)} تومان</span>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-amber-800 font-bold pt-1 border-t border-amber-200/70">
+            <span>قیمت هر متر مربع:</span>
+            <span>${formatReadableToman(Math.round(item.price / Math.max(1, item.area)))}</span>
+          </div>
+        </div>`
+      : `
+        <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-600">قیمت (ودیعه / رهن):</span>
+            <span class="text-sm font-extrabold text-slate-900">${formatReadableToman(item.deposit)}</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-600">اجاره ماهانه:</span>
+            <span class="text-sm font-extrabold text-amber-700">${item.rent === 0 ? 'رهن کامل' : formatReadableToman(item.rent)}</span>
+          </div>
+          <div class="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-amber-200/70">
+            <span>وضعیت تبدیل:</span>
+            <span class="font-bold ${item.convertible ? 'text-emerald-700' : 'text-slate-600'}">${item.convertible ? 'دارای قابلیت تبدیل رهن و اجاره' : 'غیرقابل تبدیل'}</span>
+          </div>
+        </div>`;
+
+    const amenitiesList = [
+      { label: 'پارکینگ', has: item.features.parking },
+      { label: 'آسانسور', has: item.features.elevator },
+      { label: 'انباری', has: item.features.storage },
+      { label: 'بالکن', has: item.features.balcony },
+      { label: 'بازسازی شده', has: item.features.renovated }
+    ];
+
+    document.getElementById('listingDetailBody').innerHTML = `
+      <div onclick="openLightbox(0)" class="relative h-64 bg-slate-900 cursor-zoom-in overflow-hidden">
+        <img src="${photos[0]}" alt="${item.title}" class="w-full h-full object-cover" />
+        <div class="absolute bottom-3 left-3 bg-black/70 text-white text-[11px] px-3 py-1 rounded-full flex items-center gap-1.5">
+          <span>🔍 مشاهده تمام‌صفحه (${toPersianDigits(photos.length)} عکس)</span>
+        </div>
+        <span class="absolute top-3 right-3 px-3 py-1 rounded-xl text-xs font-extrabold text-white ${item.category === 'sale' ? 'bg-slate-900/90' : 'bg-amber-600'}">
+          ${item.category === 'sale' ? 'فروش آپارتمان مسکونی' : 'اجاره آپارتمان مسکونی'}
+        </span>
+      </div>
+
+      ${photos.length > 1 ? `
+        <div class="flex gap-2 px-3 pt-2.5 overflow-x-auto no-scrollbar">
+          ${photos.map((p, idx) => `
+            <img onclick="openLightbox(${idx})" src="${p}" class="w-16 h-16 rounded-xl object-cover border-2 ${idx === 0 ? 'border-amber-600' : 'border-transparent'} cursor-pointer shrink-0" />
+          `).join('')}
+        </div>` : ''}
+
+      <div class="p-4 space-y-4">
+        <div>
+          <h1 class="text-base font-extrabold text-slate-900 leading-7">${item.title}</h1>
+          ${isInternalRole ? `
+            <div class="mt-1.5 flex items-center gap-3 text-[11px] text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl">
+              <span>📅 تاریخ ثبت: <b>${item.createdAt}</b></span>
+              <span>👁 بازدید کل: <b>${toPersianDigits(item.views)}</b></span>
+            </div>` : ''}
+        </div>
+
+        <div class="grid grid-cols-4 gap-2 text-center">
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
+            <div class="text-[10px] text-slate-500">متراژ</div>
+            <div class="text-xs font-extrabold text-slate-900 mt-0.5">${toPersianDigits(item.area)} متر</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
+            <div class="text-[10px] text-slate-500">تعداد اتاق</div>
+            <div class="text-xs font-extrabold text-slate-900 mt-0.5">${roomLabel}</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
+            <div class="text-[10px] text-slate-500">سال ساخت</div>
+            <div class="text-xs font-extrabold text-slate-900 mt-0.5">${toPersianDigits(item.year)}</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5">
+            <div class="text-[10px] text-slate-500">طبقه</div>
+            <div class="text-xs font-extrabold text-slate-900 mt-0.5">${toPersianDigits(item.floor)}</div>
+          </div>
+        </div>
+
+        ${priceHTML}
+
+        <div>
+          <h3 class="text-xs font-extrabold text-slate-800 mb-2">امکانات و ویژگی‌های آپارتمان</h3>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            ${amenitiesList.map(a => `
+              <div class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border ${a.has ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800 font-bold' : 'border-slate-200 bg-slate-50 text-slate-400 line-through'}">
+                <span>${a.has ? '✓' : '✕'}</span>
+                <span>${a.label}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200">
+          <h3 class="text-xs font-extrabold text-slate-800 mb-1.5">توضیحات تکمیلی ملک</h3>
+          <p class="text-xs text-slate-700 leading-6 whitespace-pre-line">${item.description}</p>
+        </div>
+
+        <div class="bg-slate-900 text-white rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-amber-400 font-bold">مشاور اختصاصی این فایل در آژانس مجلل</div>
+              <div class="text-sm font-extrabold mt-0.5">${item.consultantName}</div>
+            </div>
+            <span class="text-xs font-mono bg-white/10 px-2.5 py-1 rounded-lg" dir="ltr">${item.consultantPhone}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <a href="tel:${item.consultantPhone}" onclick="triggerDirectCall('${item.consultantPhone}', '${item.consultantName}')"
+              class="col-span-2 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow">
+              <span>📞 تماس مستقیم با مشاور</span>
+            </a>
+            <button onclick="copyPhoneNumber('${item.consultantPhone}')"
+              class="py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold">
+              کپی شماره
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-900">فایل‌های مشابه (${item.category === 'sale' ? 'بازه ±۱۵٪ قیمت' : 'بازه ±۲۰٪ رهن و اجاره'})</h3>
+            <span class="text-[11px] text-slate-500">${toPersianDigits(similar.length)} فایل</span>
+          </div>
+          ${similar.length > 0
+            ? `<div class="space-y-2">${similar.map(buildListingCardHTML).join('')}</div>`
+            : `<p class="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-xl text-center">در حال حاضر فایل مشابه دیگری در این بازه قیمتی ثبت نشده است.</p>`}
+        </div>
+      </div>
+    `;
+
+    const screen = document.getElementById('listingDetailScreen');
+    screen.classList.remove('hidden');
+    screen.scrollTop = 0;
+
+    if (pushHistory) {
+      try {
+        history.pushState({ detailId: id }, '', `#file-${id}`);
+      } catch (e) {}
+    }
+  }
+
+  function closeListingDetailUI() {
+    document.getElementById('listingDetailScreen').classList.add('hidden');
+    activeDetailId = null;
+  }
+
+  function handleBackFromDetail() {
+    closeListingDetailUI();
+    if (window.location.hash.startsWith('#file-')) {
+      try { history.back(); } catch (e) {}
+    }
+  }
+
+  window.addEventListener('popstate', () => {
+    if (!document.getElementById('photoLightbox').classList.contains('hidden')) {
+      closeLightbox();
+      return;
+    }
+    if (!document.getElementById('listingDetailScreen').classList.contains('hidden')) {
+      closeListingDetailUI();
+    }
+  });
+
+  function triggerDirectCall(phone, name) {
+    try { window.location.href = `tel:${phone}`; } catch (e) {}
+  }
+
+  function copyPhoneNumber(phone) {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(phone);
+      alert(`شماره تماس مشاور (${phone}) کپی شد.`);
+    }
+  }
+
+  // --- FULL-SCREEN LIGHTBOX GALLERY ---
+  function openLightbox(index) {
+    if (!lightboxPhotos || !lightboxPhotos.length) return;
+    lightboxIndex = index;
+    updateLightboxView();
+    document.getElementById('photoLightbox').classList.remove('hidden');
+  }
+
+  function closeLightbox() {
+    document.getElementById('photoLightbox').classList.add('hidden');
+  }
+
+  function updateLightboxView() {
+    document.getElementById('lightboxImg').src = lightboxPhotos[lightboxIndex];
+    document.getElementById('lightboxCounter').textContent = `${toPersianDigits(lightboxIndex + 1)} از ${toPersianDigits(lightboxPhotos.length)}`;
+  }
+
+  function nextLightboxPhoto() {
+    lightboxIndex = (lightboxIndex + 1) % lightboxPhotos.length;
+    updateLightboxView();
+  }
+
+  function prevLightboxPhoto() {
+    lightboxIndex = (lightboxIndex - 1 + lightboxPhotos.length) % lightboxPhotos.length;
+    updateLightboxView();
+  }
+
+  function lightboxTouchStart(e) {
+    touchStartX = e.changedTouches[0].screenX;
+  }
+
+  function lightboxTouchEnd(e) {
+    const diff = e.changedTouches[0].screenX - touchStartX;
+    if (Math.abs(diff) > 40) {
+      if (diff > 0) prevLightboxPhoto();
+      else nextLightboxPhoto();
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (document.getElementById('photoLightbox').classList.contains('hidden')) return;
+    if (e.key === 'ArrowLeft') nextLightboxPhoto();
+    if (e.key === 'ArrowRight') prevLightboxPhoto();
+    if (e.key === 'Escape') closeLightbox();
+  });
+
+  // --- REGISTER LISTING ---
+  function prepareRegisterTab() {
+    const pill = document.getElementById('registerRolePill');
+    const labels = {
+      user: 'کاربر مهمان',
+      consultant: 'مشاور املاک مجلل',
+      agency: 'مدیر آژانس مجلل',
+      superadmin: 'مدیر کل سایت'
+    };
+    pill.textContent = labels[state.role] || 'مشاور';
+    toggleRegisterPriceFields();
+  }
+
+  function toggleRegisterPriceFields() {
+    const cat = document.querySelector('input[name="regCategory"]:checked').value;
+    document.getElementById('regSalePriceBox').classList.toggle('hidden', cat !== 'sale');
+    document.getElementById('regRentPriceBox').classList.toggle('hidden', cat !== 'rent');
+  }
+
+  function handlePhotoUpload(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const remaining = 10 - uploadedPhotos.length;
+    if (remaining <= 0) {
+      alert('حداکثر ۱۰ عکس برای هر آگهی مجاز است.');
+      return;
+    }
+    files.slice(0, remaining).forEach(file => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        uploadedPhotos.push(ev.target.result);
+        renderUploadedPhotos();
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = '';
+  }
+
+  function removeUploadedPhoto(idx) {
+    uploadedPhotos.splice(idx, 1);
+    renderUploadedPhotos();
+  }
+
+  function renderUploadedPhotos() {
+    document.getElementById('photoCounterText').textContent = `${toPersianDigits(uploadedPhotos.length)} از ۱۰ عکس`;
+    document.getElementById('photoPreviewGrid').innerHTML = uploadedPhotos.map((src, i) => `
+      <div class="relative aspect-square rounded-xl overflow-hidden border border-slate-200">
+        <img src="${src}" class="w-full h-full object-cover" />
+        <button type="button" onclick="removeUploadedPhoto(${i})"
+          class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold">×</button>
+      </div>
+    `).join('');
+  }
+
+  async function submitListing(e) {
+    e.preventDefault();
+    const category = document.querySelector('input[name="regCategory"]:checked').value;
+    const title = document.getElementById('regTitle').value.trim();
+    const area = Number(document.getElementById('regArea').value);
+    const rooms = Number(document.getElementById('regRooms').value);
+    const year = Number(document.getElementById('regYear').value);
+    const floor = document.getElementById('regFloor').value.trim();
+    const description = document.getElementById('regDesc').value.trim();
+
+    let price = 0, deposit = 0, rent = 0, convertible = false;
+    if (category === 'sale') {
+      price = Number(document.getElementById('regSalePrice').value);
+      if (!price || price <= 0) { alert('لطفاً قیمت کل ملک را وارد کنید.'); return; }
+    } else {
+      deposit = Number(document.getElementById('regDeposit').value || 0);
+      rent = Number(document.getElementById('regRent').value || 0);
+      convertible = document.getElementById('regConvertible').checked;
+    }
+
+    const activeConsultant = state.consultants.find(c => c.id === state.activeConsultantId) || state.consultants[0];
+    const submitterName = state.role === 'agency' ? 'مدیر آژانس مجلل (مردانی)' : activeConsultant.name;
+    const submitterPhone = state.role === 'agency' ? state.agencyProfile.phone : activeConsultant.phone;
+
+    const newListing = {
+      id: 'l' + Date.now(),
+      category,
+      title,
+      area,
+      rooms,
+      year,
+      floor,
+      price,
+      deposit,
+      rent,
+      convertible,
+      features: {
+        parking: document.getElementById('featParking').checked,
+        elevator: document.getElementById('featElevator').checked,
+        storage: document.getElementById('featStorage').checked,
+        balcony: document.getElementById('featBalcony').checked,
+        renovated: document.getElementById('featRenovated').checked
+      },
+      description,
+      photos: uploadedPhotos.length ? [...uploadedPhotos] : [
+        'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80'
+      ],
+      consultantId: activeConsultant.id,
+      consultantName: submitterName,
+      consultantPhone: submitterPhone,
+      status: 'pending',
+      createdAt: '۱۴۰۵/۰۹/۱۶',
+      daysAgo: 0,
+      views: 0,
+      dailyViews: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    };
+
+    state.listings.unshift(newListing);
+    await upsertListingCloud(newListing);
+
+    e.target.reset();
+    uploadedPhotos = [];
+    renderUploadedPhotos();
+    toggleRegisterPriceFields();
+    alert('فایل شما ثبت شد و در دیتابیس آنلاین جهت تایید نهایی مدیر سایت قرار گرفت.');
+    switchTab('management');
+  }
+
+  // --- ROLE MANAGEMENT PANELS ---
+  function switchRole(newRole) {
+    state.role = newRole;
+    saveLocalState();
+    renderManagementTab();
+  }
+
+  function openSuperAdminAuth() {
+    if (state.role === 'superadmin') {
+      renderManagementTab();
+      return;
+    }
+    document.getElementById('superAdminPassInput').value = '';
+    document.getElementById('superAdminError').classList.add('hidden');
+    document.getElementById('superAdminModal').classList.remove('hidden');
+  }
+
+  function closeSuperAdminAuth() {
+    document.getElementById('superAdminModal').classList.add('hidden');
+  }
+
+  function verifySuperAdmin() {
+    const pass = document.getElementById('superAdminPassInput').value;
+    if (pass === '1362') {
+      closeSuperAdminAuth();
+      switchRole('superadmin');
+    } else {
+      document.getElementById('superAdminError').classList.remove('hidden');
+    }
+  }
+
+  function renderManagementTab() {
+    const roleNames = {
+      user: 'کاربر عادی / مشتری',
+      consultant: 'مشاور املاک مجلل',
+      agency: 'مدیر آژانس مجلل',
+      superadmin: 'مدیر کل سایت (ناظر ارشد)'
+    };
+    document.getElementById('currentRoleBadge').textContent = roleNames[state.role];
+
+    ['user', 'consultant', 'agency', 'superadmin'].forEach(r => {
+      const btn = document.getElementById(`roleBtn-${r}`);
+      if (r === state.role) {
+        btn.className = 'py-1.5 rounded-lg font-bold bg-amber-600 text-white';
+      } else {
+        btn.className = r === 'superadmin'
+          ? 'py-1.5 rounded-lg font-bold bg-white/10 text-amber-300 border border-amber-500/40'
+          : 'py-1.5 rounded-lg font-bold bg-white/10 text-slate-200';
+      }
+    });
+
+    const container = document.getElementById('roleManagementContent');
+
+    if (state.role === 'user') {
+      container.innerHTML = `
+        <div onclick="openAgencyProfileSubPanel(false)"
+          class="bg-gradient-to-l from-amber-600 to-amber-700 text-white rounded-2xl p-4 shadow-sm cursor-pointer flex items-center justify-between">
+          <div>
+            <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold">معرفی رسمی</span>
+            <h3 class="text-sm font-extrabold mt-1">پروفایل آژانس املاک مجلل</h3>
+            <p class="text-[11px] text-amber-100 mt-0.5">آشنایی با خدمات، آدرس دفتر، اینستاگرام و راه‌های ارتباطی</p>
+          </div>
+          <span class="text-lg">🏢 ❮</span>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+          <button onclick="openRecentViewsSubPanel()" class="w-full p-3.5 flex items-center justify-between text-right hover:bg-slate-50">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">🕒</span>
+              <div>
+                <div class="text-xs font-extrabold text-slate-800">بازدیدهای اخیر من</div>
+                <div class="text-[11px] text-slate-500">مشاهده فایل‌هایی که اخیراً بررسی کرده‌اید (${toPersianDigits(state.recentViews.length)} فایل)</div>
+              </div>
+            </div>
+            <span class="text-slate-400 text-xs">❮</span>
+          </button>
+
+          <button onclick="switchTab('favorites')" class="w-full p-3.5 flex items-center justify-between text-right hover:bg-slate-50">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">❤️</span>
+              <div>
+                <div class="text-xs font-extrabold text-slate-800">فایل‌های نشان‌شده</div>
+                <div class="text-[11px] text-slate-500">${toPersianDigits(state.favorites.length)} ملک ذخیره شده</div>
+              </div>
+            </div>
+            <span class="text-slate-400 text-xs">❮</span>
+          </button>
+
+          <a href="tel:${state.agencyProfile.phone}" class="w-full p-3.5 flex items-center justify-between text-right hover:bg-slate-50">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">📞</span>
+              <div>
+                <div class="text-xs font-extrabold text-slate-800">تماس مستقیم با دفتر آژانس مجلل</div>
+                <div class="text-[11px] text-slate-500">${state.agencyProfile.phone} • پاسخگویی سریع</div>
+              </div>
+            </div>
+            <span class="text-emerald-600 text-xs font-bold">تماس</span>
+          </a>
+        </div>
+      `;
+      return;
+    }
+
+    if (state.role === 'consultant') {
+      const approvedConsultants = state.consultants.filter(c => c.status === 'approved');
+      const me = approvedConsultants.find(c => c.id === state.activeConsultantId) || approvedConsultants[0];
+      const myListings = state.listings.filter(l => l.consultantId === me.id);
+      const totalViews = myListings.reduce((s, l) => s + (l.views || 0), 0);
+
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">پنل اختصاصی مشاور</span>
+              <h3 class="text-sm font-extrabold text-slate-900 mt-1">${me.name}</h3>
+              <p class="text-[11px] text-slate-500">${me.roleTitle} • ${me.phone}</p>
+            </div>
+            <select onchange="state.activeConsultantId=this.value; saveLocalState(); renderManagementTab();"
+              class="text-[11px] bg-slate-100 border border-slate-200 rounded-xl px-2 py-1.5 font-bold outline-none">
+              ${approvedConsultants.map(c => `<option value="${c.id}" ${c.id === me.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center">
+            <div class="bg-slate-50 rounded-xl p-2">
+              <div class="text-[10px] text-slate-500">کل فایل‌های من</div>
+              <div class="text-sm font-extrabold text-slate-900">${toPersianDigits(myListings.length)}</div>
+            </div>
+            <div class="bg-emerald-50 rounded-xl p-2">
+              <div class="text-[10px] text-emerald-700">منتشر شده</div>
+              <div class="text-sm font-extrabold text-emerald-800">${toPersianDigits(myListings.filter(l => l.status === 'approved').length)}</div>
+            </div>
+            <div class="bg-amber-50 rounded-xl p-2">
+              <div class="text-[10px] text-amber-700">بازدید کل فایل‌ها</div>
+              <div class="text-sm font-extrabold text-amber-800">${toPersianDigits(totalViews)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="openAgencyProfileSubPanel(false)" class="bg-white p-3 rounded-2xl border border-slate-200 text-right">
+            <div class="text-xs font-extrabold text-slate-800">🏢 پروفایل آژانس</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">مشاهده معرفی رسمی دفتر</div>
+          </button>
+          <button onclick="openAnalyticsSubPanel(myListingsForCurrentConsultant())" class="bg-white p-3 rounded-2xl border border-slate-200 text-right">
+            <div class="text-xs font-extrabold text-slate-800">📊 آمار بازدید فایل‌ها</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">نمودار ۱۰ روزه و دوره‌ای</div>
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
+          <h4 class="text-xs font-extrabold text-slate-900">فایل‌های ثبت‌شده توسط شما (همراه با تاریخ ثبت و بازدید)</h4>
+          ${myListings.length === 0 ? '<p class="text-xs text-slate-500 text-center py-4">هنوز فایلی ثبت نکرده‌اید.</p>' : myListings.map(item => `
+            <div onclick="openListingDetail('${item.id}')" class="p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2 cursor-pointer hover:border-amber-400">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900 truncate">${item.title}</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">📅 ثبت: ${item.createdAt} • 👁 ${toPersianDigits(item.views)} بازدید</div>
+              </div>
+              <span class="shrink-0 text-[10px] font-bold px-2 py-1 rounded-lg ${item.status === 'approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+                ${item.status === 'approved' ? 'منتشر شده' : 'در صف تایید مدیر'}
+              </span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      return;
+    }
+
+    if (state.role === 'agency') {
+      const approvedConsultants = state.consultants.filter(c => c.status === 'approved');
+      const pendingConsultants = state.consultants.filter(c => c.status === 'pending');
+
+      container.innerHTML = `
+        <div onclick="openAgencyProfileSubPanel(true)"
+          class="bg-gradient-to-l from-slate-900 to-slate-800 text-white rounded-2xl p-4 shadow-sm cursor-pointer flex items-center justify-between">
+          <div>
+            <span class="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-full font-bold">مدیریت برند و معرفی</span>
+            <h3 class="text-sm font-extrabold mt-1">پروفایل آژانس (قابل ویرایش کامل)</h3>
+            <p class="text-[11px] text-slate-300 mt-0.5">ویرایش شعار تبلیغاتی، سابقه، متن معرفی، اینستاگرام و آدرس</p>
+          </div>
+          <span class="text-amber-400 text-sm font-bold">ویرایش ❮</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="openAnalyticsSubPanel(state.listings)" class="bg-white p-3.5 rounded-2xl border border-slate-200 text-right hover:border-amber-400">
+            <div class="text-xs font-extrabold text-slate-900">📈 آمار بازدید کل آژانس</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">نمودار ۱۰ روزه + ۱، ۳، ۶ و ۱۲ ماهه</div>
+          </button>
+          <button onclick="openTeamReportSubPanel()" class="bg-white p-3.5 rounded-2xl border border-slate-200 text-right hover:border-amber-400">
+            <div class="text-xs font-extrabold text-slate-900">🏆 گزارش عملکرد تیم</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">تعداد فایل هر مشاور در بازه‌های زمانی</div>
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-extrabold text-slate-900">مشاوران زیرمجموعه آژانس مجلل</h4>
+            <span class="text-[10px] text-slate-500">${toPersianDigits(approvedConsultants.length)} مشاور فعال</span>
+          </div>
+
+          <div class="space-y-2">
+            ${approvedConsultants.map(c => {
+              const count = state.listings.filter(l => l.consultantId === c.id).length;
+              return `
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-bold text-slate-900">${c.name}</div>
+                    <div class="text-[10px] text-slate-500">${c.roleTitle} • ${c.phone}</div>
+                  </div>
+                  <span class="text-[11px] font-extrabold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg">${toPersianDigits(count)} فایل</span>
+                </div>`;
+            }).join('')}
+          </div>
+
+          ${pendingConsultants.length ? `
+            <div class="pt-2 border-t border-slate-100 space-y-1.5">
+              <div class="text-[11px] font-bold text-amber-700">در انتظار تایید مدیریت سایت:</div>
+              ${pendingConsultants.map(c => `
+                <div class="p-2 rounded-xl bg-amber-50/70 border border-amber-200 flex items-center justify-between text-xs">
+                  <span>${c.name} (${c.phone})</span>
+                  <span class="text-[10px] font-bold text-amber-800">در صف تایید مدیر سایت</span>
+                </div>
+              `).join('')}
+            </div>` : ''}
+
+          <form onsubmit="requestNewConsultant(event)" class="pt-2 border-t border-slate-100 space-y-2">
+            <div class="text-[11px] font-bold text-slate-700">درخواست افزودن مشاور جدید (با تایید مدیر سایت):</div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="newConsName" type="text" required placeholder="نام و نام خانوادگی مشاور" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs outline-none focus:border-amber-600" />
+              <input id="newConsPhone" type="tel" required placeholder="شماره موبایل" class="rounded-xl border border-slate-300 px-2.5 py-2 text-xs outline-none focus:border-amber-600" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">
+              ارسال درخواست مشاور جدید به مدیر سایت
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2">
+          <h4 class="text-xs font-extrabold text-slate-900">فایل‌های ثبت‌شده تیم (تاریخ ثبت و وضعیت)</h4>
+          ${state.listings.map(item => `
+            <div onclick="openListingDetail('${item.id}')" class="p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2 cursor-pointer hover:border-amber-400">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900 truncate">${item.title}</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">مشاور: ${item.consultantName} • 📅 ${item.createdAt} • 👁 ${toPersianDigits(item.views)}</div>
+              </div>
+              <span class="shrink-0 text-[10px] font-bold px-2 py-1 rounded-lg ${item.status === 'approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+                ${item.status === 'approved' ? 'فعال' : 'صف تایید'}
+              </span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      return;
+    }
+
+    if (state.role === 'superadmin') {
+      const pendingListings = state.listings.filter(l => l.status === 'pending');
+      const otherListings = state.listings.filter(l => l.status !== 'pending');
+      const pendingConsultants = state.consultants.filter(c => c.status === 'pending');
+
+      container.innerHTML = `
+        <div class="bg-slate-900 text-white rounded-2xl p-4 space-y-2 border border-amber-500/40">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-amber-400">🛡️ پنل نظارت و کنترل مدیر کل سایت</span>
+            <button onclick="switchRole('user')" class="text-[10px] bg-white/10 px-2.5 py-1 rounded-lg text-slate-200">خروج از حالت ناظر</button>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-5">تایید نهایی انتشار تمام آگهی‌ها، تایید مشاوران جدید و مشاهده جزئیات کامل تمامی فایل‌های سایت در اختیار شماست.</p>
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button onclick="openAnalyticsSubPanel(state.listings)" class="py-2 rounded-xl bg-white/10 text-xs font-bold text-amber-300">📊 آمار بازدید کل سایت</button>
+            <button onclick="openTeamReportSubPanel()" class="py-2 rounded-xl bg-white/10 text-xs font-bold text-emerald-300">📋 گزارش عملکرد مشاوران</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-extrabold text-slate-900">درخواست‌های تایید مشاور جدید</h4>
+            <span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">${toPersianDigits(pendingConsultants.length)} مورد</span>
+          </div>
+          ${pendingConsultants.length === 0
+            ? '<p class="text-[11px] text-slate-500 text-center py-2">درخواست مشاور در انتظار تایید وجود ندارد.</p>'
+            : pendingConsultants.map(c => `
+              <div class="p-2.5 rounded-xl bg-amber-50/60 border border-amber-200 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-extrabold text-slate-900">${c.name}</div>
+                  <div class="text-[10px] text-slate-600">${c.phone} • درخواست در ${c.joinedAt}</div>
+                </div>
+                <div class="flex gap-1.5">
+                  <button onclick="approveConsultant('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">تایید عضویت</button>
+                  <button onclick="rejectConsultant('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold">رد</button>
+                </div>
+              </div>
+            `).join('')}
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-extrabold text-slate-900">آگهی‌های در صف تایید انتشار</h4>
+            <span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">${toPersianDigits(pendingListings.length)} فایل منتظر</span>
+          </div>
+          ${pendingListings.length === 0
+            ? '<p class="text-[11px] text-slate-500 text-center py-3">تمام آگهی‌ها بررسی شده‌اند.</p>'
+            : pendingListings.map(item => `
+              <div class="p-3 rounded-xl bg-slate-50 border border-amber-300 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-extrabold text-slate-900">${item.title}</div>
+                    <div class="text-[10px] text-slate-500 mt-0.5">ثبت‌کننده: ${item.consultantName} • 📅 ${item.createdAt}</div>
+                  </div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">${item.category === 'sale' ? 'فروش' : 'اجاره'}</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 pt-1">
+                  <button onclick="openListingDetail('${item.id}')" class="py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-bold">
+                    🔍 جزئیات کامل
+                  </button>
+                  <button onclick="approveListing('${item.id}')" class="py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">
+                    ✓ تایید و انتشار
+                  </button>
+                  <button onclick="deleteListing('${item.id}')" class="py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold">
+                    ✕ رد / حذف
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-extrabold text-slate-900">سایر آگهی‌های منتشر شده در سایت</h4>
+            <span class="text-[10px] text-slate-500">${toPersianDigits(otherListings.length)} فایل</span>
+          </div>
+          ${otherListings.map(item => `
+            <div class="p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-slate-900 truncate">${item.title}</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">${item.consultantName} • 📅 ${item.createdAt} • 👁 ${toPersianDigits(item.views)}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="openListingDetail('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold">
+                  جزئیات
+                </button>
+                <button onclick="deleteListing('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">
+                  حذف
+                </button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+  }
+
+  function myListingsForCurrentConsultant() {
+    return state.listings.filter(l => l.consultantId === state.activeConsultantId);
+  }
+
+  async function requestNewConsultant(e) {
+    e.preventDefault();
+    const name = document.getElementById('newConsName').value.trim();
+    const phone = document.getElementById('newConsPhone').value.trim();
+    if (!name || !phone) return;
+    const newCons = {
+      id: 'c' + Date.now(),
+      name,
+      phone,
+      roleTitle: 'مشاور آپارتمان',
+      status: 'pending',
+      joinedAt: '۱۴۰۵/۰۹/۱۶'
+    };
+    state.consultants.push(newCons);
+    await upsertConsultantCloud(newCons);
+    alert('درخواست افزودن مشاور در دیتابیس ثبت شد و پس از تایید مدیر کل سایت فعال خواهد شد.');
+    renderManagementTab();
+  }
+
+  async function approveConsultant(id) {
+    const c = state.consultants.find(x => x.id === id);
+    if (c) {
+      c.status = 'approved';
+      await upsertConsultantCloud(c);
+      renderManagementTab();
+    }
+  }
+
+  async function rejectConsultant(id) {
+    state.consultants = state.consultants.filter(x => x.id !== id);
+    await deleteConsultantCloud(id);
+    renderManagementTab();
+  }
+
+  async function approveListing(id) {
+    const l = state.listings.find(x => x.id === id);
+    if (l) {
+      l.status = 'approved';
+      await upsertListingCloud(l);
+      renderManagementTab();
+    }
+  }
+
+  async function deleteListing(id) {
+    if (!confirm('آیا از حذف این فایل مطمئن هستید؟')) return;
+    state.listings = state.listings.filter(x => x.id !== id);
+    await deleteListingCloud(id);
+    renderManagementTab();
+  }
+
+  // --- SUB-PANEL 1: AGENCY PROFILE ---
+  function openAgencyProfileSubPanel(canEdit) {
+    const p = state.agencyProfile;
+    document.getElementById('subPanelTitle').textContent = 'پروفایل آژانس املاک مجلل';
+    document.getElementById('subPanelBody').innerHTML = `
+      <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-amber-950 text-white rounded-3xl p-5 space-y-3 shadow-md">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] bg-amber-500/20 text-amber-300 border border-amber-400/30 px-3 py-1 rounded-full font-bold">برند تخصصی املاک</span>
+          ${canEdit ? `<button onclick="openEditAgencyProfileForm()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold">✏️ ویرایش کامل پروفایل</button>` : ''}
+        </div>
+        <h2 class="text-lg font-extrabold leading-7">${p.name}</h2>
+        <p class="text-xs text-amber-300 font-bold leading-6">«${p.slogan}»</p>
+        <div class="inline-block bg-white/10 px-3 py-1 rounded-xl text-[11px] text-slate-200">⭐ ${p.experience}</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2">
+        <h4 class="text-xs font-extrabold text-slate-900">درباره آژانس مجلل</h4>
+        <p class="text-xs text-slate-700 leading-6 whitespace-pre-line">${p.description}</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2.5 text-xs">
+        <div>
+          <span class="font-extrabold text-slate-800 block mb-1">حوزه‌های تخصصی فعالیت:</span>
+          <p class="text-slate-600 bg-slate-50 p-2.5 rounded-xl">${p.specialties}</p>
+        </div>
+        <div>
+          <span class="font-extrabold text-slate-800 block mb-1">مزیت‌های همکاری با ما:</span>
+          <p class="text-emerald-800 bg-emerald-50/70 p-2.5 rounded-xl font-semibold">${p.highlights}</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between py-1 border-b border-slate-100">
+          <span class="text-slate-500">صفحه اینستاگرام:</span>
+          <span class="font-extrabold text-pink-600" dir="ltr">${p.instagram}</span>
+        </div>
+        <div class="flex items-center justify-between py-1 border-b border-slate-100">
+          <span class="text-slate-500">تلفن همراه مدیریت:</span>
+          <a href="tel:${p.phone}" class="font-extrabold text-slate-900" dir="ltr">${p.phone}</a>
+        </div>
+        <div class="flex items-center justify-between py-1 border-b border-slate-100">
+          <span class="text-slate-500">تلفن ثابت دفتر:</span>
+          <a href="tel:${p.landline}" class="font-extrabold text-slate-900" dir="ltr">${p.landline}</a>
+        </div>
+        <div class="py-1 border-b border-slate-100">
+          <span class="text-slate-500 block mb-0.5">ساعات پاسخگویی:</span>
+          <span class="font-bold text-slate-800">${p.hours}</span>
+        </div>
+        <div class="py-1">
+          <span class="text-slate-500 block mb-0.5">نشانی دفتر:</span>
+          <span class="font-bold text-slate-800">${p.address}</span>
+        </div>
+      </div>
+    `;
+    document.getElementById('subPanelModal').classList.remove('hidden');
+  }
+
+  function openEditAgencyProfileForm() {
+    const p = state.agencyProfile;
+    document.getElementById('subPanelTitle').textContent = 'ویرایش کامل پروفایل آژانس';
+    document.getElementById('subPanelBody').innerHTML = `
+      <form onsubmit="saveAgencyProfile(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">نام کامل آژانس</label>
+          <input id="epName" type="text" required value="${p.name}" class="w-full rounded-xl border border-slate-300 p-2.5" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">شعار تبلیغاتی آژانس</label>
+          <input id="epSlogan" type="text" required value="${p.slogan}" class="w-full rounded-xl border border-slate-300 p-2.5" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">سابقه فعالیت</label>
+          <input id="epExp" type="text" required value="${p.experience}" class="w-full rounded-xl border border-slate-300 p-2.5" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">متن معرفی آژانس</label>
+          <textarea id="epDesc" rows="4" required class="w-full rounded-xl border border-slate-300 p-2.5 leading-6">${p.description}</textarea>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">حوزه‌های تخصصی</label>
+          <input id="epSpec" type="text" value="${p.specialties}" class="w-full rounded-xl border border-slate-300 p-2.5" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">مزیت‌های رقابتی</label>
+          <input id="epHigh" type="text" value="${p.highlights}" class="w-full rounded-xl border border-slate-300 p-2.5" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">آیدی اینستاگرام</label>
+            <input id="epInsta" type="text" dir="ltr" value="${p.instagram}" class="w-full rounded-xl border border-slate-300 p-2.5" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">شماره همراه</label>
+            <input id="epPhone" type="text" dir="ltr" value="${p.phone}" class="w-full rounded-xl border border-slate-300 p-2.5" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">تلفن ثابت</label>
+            <input id="epLandline" type="text" dir="ltr" value="${p.landline}" class="w-full rounded-xl border border-slate-300 p-2.5" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">ساعات کاری</label>
+            <input id="epHours" type="text" value="${p.hours}" class="w-full rounded-xl border border-slate-300 p-2.5" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">آدرس دقیق دفتر</label>
+          <input id="epAddr" type="text" value="${p.address}" class="w-full rounded-xl border border-slate-300 p-2.5" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-amber-600 text-white font-extrabold shadow">
+          ذخیره تغییرات پروفایل آژانس
+        </button>
+      </form>
+    `;
+  }
+
+  async function saveAgencyProfile(e) {
+    e.preventDefault();
+    state.agencyProfile = {
+      name: document.getElementById('epName').value.trim(),
+      slogan: document.getElementById('epSlogan').value.trim(),
+      experience: document.getElementById('epExp').value.trim(),
+      description: document.getElementById('epDesc').value.trim(),
+      specialties: document.getElementById('epSpec').value.trim(),
+      highlights: document.getElementById('epHigh').value.trim(),
+      instagram: document.getElementById('epInsta').value.trim(),
+      phone: document.getElementById('epPhone').value.trim(),
+      landline: document.getElementById('epLandline').value.trim(),
+      hours: document.getElementById('epHours').value.trim(),
+      address: document.getElementById('epAddr').value.trim()
+    };
+    await saveAgencyProfileCloud();
+    alert('اطلاعات پروفایل آژانس مجلل ذخیره و در دیتابیس آنلاین به‌روزرسانی شد.');
+    openAgencyProfileSubPanel(true);
+  }
+
+  // --- SUB-PANEL 2: RECENT VIEWS ---
+  function openRecentViewsSubPanel() {
+    const items = state.recentViews
+      .map(id => state.listings.find(l => l.id === id && l.status === 'approved'))
+      .filter(Boolean);
+    document.getElementById('subPanelTitle').textContent = 'بازدیدهای اخیر شما';
+    document.getElementById('subPanelBody').innerHTML = `
+      <div class="flex items-center justify-between text-xs text-slate-600">
+        <span>${toPersianDigits(items.length)} فایل اخیراً مشاهده شده</span>
+        ${items.length ? `<button onclick="state.recentViews=[]; saveLocalState(); openRecentViewsSubPanel();" class="text-rose-600 font-bold">پاک کردن تاریخچه</button>` : ''}
+      </div>
+      ${items.length === 0
+        ? `<div class="bg-slate-50 rounded-2xl p-8 text-center text-xs text-slate-500">هنوز هیچ آگهی‌ای را بازدید نکرده‌اید.</div>`
+        : `<div class="space-y-2.5">${items.map(buildListingCardHTML).join('')}</div>`}
+    `;
+    document.getElementById('subPanelModal').classList.remove('hidden');
+  }
+
+  // --- SUB-PANEL 3: ANALYTICS ---
+  function openAnalyticsSubPanel(targetListings) {
+    const dailyTotals = Array(10).fill(0);
+    targetListings.forEach(l => {
+      if (l.dailyViews && l.dailyViews.length === 10) {
+        l.dailyViews.forEach((v, idx) => dailyTotals[idx] += v);
+      }
+    });
+    const maxDay = Math.max(...dailyTotals, 1);
+    const total10d = dailyTotals.reduce((a, b) => a + b, 0);
+    const total1m = total10d * 3;
+    const total3m = total1m * 3;
+    const total6m = total1m * 6;
+    const total1y = total1m * 12;
+
+    document.getElementById('subPanelTitle').textContent = 'آمار بازدید آگهی‌ها (داخلی)';
+    document.getElementById('subPanelBody').innerHTML = `
+      <div class="grid grid-cols-2 gap-2.5 text-center">
+        <div class="bg-slate-900 text-white rounded-2xl p-3">
+          <div class="text-[11px] text-slate-300">بازدید ۱ ماهه</div>
+          <div class="text-base font-extrabold text-amber-400 mt-1">${toPersianDigits(total1m)}</div>
+        </div>
+        <div class="bg-slate-900 text-white rounded-2xl p-3">
+          <div class="text-[11px] text-slate-300">بازدید ۳ ماهه</div>
+          <div class="text-base font-extrabold text-emerald-400 mt-1">${toPersianDigits(total3m)}</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-500">بازدید ۶ ماهه</div>
+          <div class="text-base font-extrabold text-slate-900 mt-1">${toPersianDigits(total6m)}</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-3">
+          <div class="text-[11px] text-slate-500">بازدید ۱ ساله</div>
+          <div class="text-base font-extrabold text-slate-900 mt-1">${toPersianDigits(total1y)}</div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-extrabold text-slate-900">نمودار بازدید روزانه (۱۰ روز گذشته)</h4>
+          <span class="text-[11px] font-bold text-amber-700">مجموع: ${toPersianDigits(total10d)}</span>
+        </div>
+        <div class="h-44 flex items-end justify-between gap-1.5 pt-4 px-1 border-b border-slate-200">
+          ${dailyTotals.map((val, idx) => {
+            const pct = Math.max(8, Math.round((val / maxDay) * 100));
+            return `
+              <div class="flex-1 flex flex-col items-center gap-1">
+                <span class="text-[10px] font-bold text-slate-700">${toPersianDigits(val)}</span>
+                <div style="height:${pct}%" class="w-full rounded-t-lg ${idx === 9 ? 'bg-amber-600' : 'bg-slate-700'} transition-all"></div>
+              </div>`;
+          }).join('')}
+        </div>
+        <div class="grid grid-cols-5 gap-1 text-[9px] text-slate-500 text-center">
+          <span>۹ روز پیش</span>
+          <span>۷ روز پیش</span>
+          <span>۵ روز پیش</span>
+          <span>دیروز</span>
+          <span class="font-bold text-amber-700">امروز</span>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2">
+        <h4 class="text-xs font-extrabold text-slate-900">تفکیک بازدید هر فایل</h4>
+        ${targetListings.map(l => `
+          <div class="p-2.5 rounded-xl bg-slate-50 flex items-center justify-between text-xs">
+            <div class="min-w-0 pl-2">
+              <div class="font-bold text-slate-800 truncate">${l.title}</div>
+              <div class="text-[10px] text-slate-500">ثبت: ${l.createdAt}</div>
+            </div>
+            <span class="shrink-0 font-extrabold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg">${toPersianDigits(l.views || 0)} بازدید</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    document.getElementById('subPanelModal').classList.remove('hidden');
+  }
+
+  // --- SUB-PANEL 4: TEAM REPORT ---
+  function openTeamReportSubPanel() {
+    document.getElementById('subPanelTitle').textContent = 'گزارش عملکرد تیم مشاوران';
+    renderTeamReportContent();
+    document.getElementById('subPanelModal').classList.remove('hidden');
+  }
+
+  function setTeamReportRange(days) {
+    teamReportRange = days;
+    renderTeamReportContent();
+  }
+
+  function renderTeamReportContent() {
+    const ranges = [
+      { key: '1', label: '۱ روزه' },
+      { key: '7', label: '۱ هفته' },
+      { key: '30', label: '۱ ماهه' },
+      { key: '90', label: '۳ ماهه' },
+      { key: '180', label: '۶ ماهه' },
+      { key: '365', label: '۱ ساله' }
+    ];
+    const maxDays = Number(teamReportRange);
+    const approvedConsultants = state.consultants.filter(c => c.status === 'approved');
+
+    const rows = approvedConsultants.map(c => {
+      const files = state.listings.filter(l => l.consultantId === c.id && l.daysAgo <= maxDays);
+      const salesCount = files.filter(f => f.category === 'sale').length;
+      const rentCount = files.filter(f => f.category === 'rent').length;
+      const viewsSum = files.reduce((s, f) => s + (f.views || 0), 0);
+      return { consultant: c, total: files.length, salesCount, rentCount, viewsSum };
+    }).sort((a, b) => b.total - a.total);
+
+    const totalTeamFiles = rows.reduce((s, r) => s + r.total, 0);
+
+    document.getElementById('subPanelBody').innerHTML = `
+      <div class="bg-white rounded-2xl p-3 border border-slate-200 space-y-2.5">
+        <div class="text-xs font-extrabold text-slate-800">انتخاب بازه زمانی گزارش:</div>
+        <div class="grid grid-cols-6 gap-1">
+          ${ranges.map(r => `
+            <button onclick="setTeamReportRange('${r.key}')"
+              class="py-1.5 rounded-xl text-[11px] font-bold border ${teamReportRange === r.key ? 'border-amber-600 bg-amber-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-700'}">
+              ${r.label}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="bg-slate-900 text-white rounded-2xl p-3.5 flex items-center justify-between">
+        <span class="text-xs text-slate-300">مجموع فایل‌های ثبت‌شده تیم در این بازه:</span>
+        <span class="text-base font-extrabold text-amber-400">${toPersianDigits(totalTeamFiles)} فایل</span>
+      </div>
+
+      <div class="space-y-2.5">
+        ${rows.map((r, index) => `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold flex items-center justify-center">${toPersianDigits(index + 1)}</span>
+                <div>
+                  <div class="text-xs font-extrabold text-slate-900">${r.consultant.name}</div>
+                  <div class="text-[10px] text-slate-500">${r.consultant.roleTitle}</div>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-extrabold">
+                ${toPersianDigits(r.total)} فایل ثبت‌شده
+              </span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center text-[11px]">
+              <div class="bg-slate-50 rounded-lg py-1.5">فروش: <b>${toPersianDigits(r.salesCount)}</b></div>
+              <div class="bg-slate-50 rounded-lg py-1.5">اجاره: <b>${toPersianDigits(r.rentCount)}</b></div>
+              <div class="bg-slate-50 rounded-lg py-1.5">بازدیدها: <b>${toPersianDigits(r.viewsSum)}</b></div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function closeSubPanel() {
+    document.getElementById('subPanelModal').classList.add('hidden');
+  }
+
+  // --- BOOTSTRAP ---
+  initYearDropdowns();
+  syncFilterUI();
+  renderListings();
+  refreshFromCloud(false);
+
+  if (window.location.hash === '#super-admin') {
+    switchTab('management');
+    openSuperAdminAuth();
+  }
+</script>
+</body>
+</html>
